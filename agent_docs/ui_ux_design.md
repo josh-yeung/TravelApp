@@ -85,7 +85,7 @@
 ### 2b. Trip Calendar (`trip/[id].tsx`)
 - Stack screen opened from a My Trips card; hides the tab bar.
 - **Month mode:** circular back / map-pin (`#C5C9AC` borders). Vertically scrolling months (Sunday-first). Trip days highlighted olive (`#536600`); tap an in-range day to open day mode. Months span the trip range; single-month trips also show the following month. Map-pin opens trip Bookings (`/bookings/[tripId]`).
-- **Day mode:** full-bleed MapLibre city map under a `@gorhom/bottom-sheet` panel (`#F7FAFB`, top radius 40, `#c5c9ac` drag handle).
+- **Day mode:** full-bleed Mapbox city map under a `@gorhom/bottom-sheet` panel (`#F7FAFB`, top radius 40, `#c5c9ac` drag handle).
   - Snap points: collapsed (~121px — date strip only) and expanded (~85% — strip + day header + spot timeline).
   - Date strip: trip days only; selected day olive circle. Header: large date title, forest destination, gray “Xkm • N spots” pill.
   - Spot cards: frosted white cards, lime `#d4ff00` numbered timeline rings, transit pill + book/nav action circles (visual stubs).
@@ -94,7 +94,7 @@
 ### 3. Profile (`profile.tsx`)
 - Stack screen (hides tab bar) opened from Trips.
 - Header: circular back / share / plus with `#C5C9AC` borders; centered “Profile” title.
-- Interactive MapLibre world map (`ProfileWorldMap`) with countries GeoJSON fill — forest green for visited ISO codes from the in-memory visited store.
+- Interactive Mapbox world map (`ProfileWorldMap`) with countries GeoJSON fill — forest green for visited ISO codes from the in-memory visited store.
 - Plus opens **Add countries** (`add-countries.tsx`) modal: search, A–Z list (flag + name + toggle), muted rows for already-visited (still editable), Save replaces visited set (add/remove); Back/Exit discard draft.
 - Metric cards: countries visited + % of world progress bar (live from visited store).
 - User card: avatar, name/age, country, trips/saved stats.
@@ -115,10 +115,10 @@
 - Floating back buttons (circular, translucent dark background, white line icons).
 - **Action Bar:** A floating dark glassmorphic bar at the bottom containing the main action (e.g., "Start your trip").
 
-### 5. The Interactive Map (MapLibre)
-- **Base Style:** Light MapLibre style (demo tiles for MVP; swap to a production tile provider later).
+### 5. The Interactive Map (Mapbox)
+- **Base Style:** Mapbox Streets on trip day map; blank light canvas on profile world map.
 - **Profile world map:** Pan/zoom enabled; country fills via GeoJSON `Layer` typed `fill`, keyed by ISO code.
-- **Trip day map (`TripDayMap`):** Full-bleed demotiles style; camera fits day spot bounds (or city center). Circle markers — olive fill + lime halo/stroke.
+- **Trip day map (`TripDayMap`):** Full-bleed Mapbox Streets (`mapbox://styles/mapbox/streets-v12`); camera fits day spot bounds (or city center). Circle markers — olive fill + lime halo/stroke.
 - **Location Detail Overlay (upcoming):** When a user taps a pin, display details in a floating `<BlurView>` matching itinerary action bars.
 
 ### 6. Trip Bookings (`bookings/[tripId].tsx`)

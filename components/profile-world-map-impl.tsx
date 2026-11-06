@@ -1,29 +1,26 @@
+import { useMemo } from "react";
 import { View } from "react-native";
-import {
+import Mapbox, {
   Camera,
-  GeoJSONSource,
-  Layer,
-  Map,
-} from "@maplibre/maplibre-react-native";
-import type {
-  ExpressionSpecification,
-  StyleSpecification,
-} from "@maplibre/maplibre-gl-style-spec";
+  FillLayer,
+  LineLayer,
+  MapView,
+  ShapeSource,
+} from "@rnmapbox/maps";
 import type { FeatureCollection } from "geojson";
 
 import countriesGeoJSON from "@/assets/geo/countries.json";
 import { normalizeCountriesGeoJSON } from "@/lib/countries-catalog";
+import { getMapboxAccessToken } from "@/lib/mapbox-available";
 import { useVisitedCountries } from "@/lib/visited-countries";
 
 const FOREST = "#44655A";
 const UNVISITED = "#d5ddd8";
 
-/**
- * Minimal light style — demotiles already owns a `countries-fill` layer and paints
- * its own choropleth, which collided with / hid our visited shading.
- */
-const MAP_STYLE: StyleSpecification = {
+/** Blank light canvas so country fills are the only basemap content. */
+const BLANK_STYLE = JSON.stringify({
   version: 8,
+  name: "profile-blank",
   sources: {},
   layers: [
     {
@@ -34,7 +31,7 @@ const MAP_STYLE: StyleSpecification = {
       },
     },
   ],
-};
+});
 
 const countriesData = normalizeCountriesGeoJSON(
   countriesGeoJSON as FeatureCollection
@@ -42,7 +39,7 @@ const countriesData = normalizeCountriesGeoJSON(
 
 function buildVisitedFillColor(
   visitedCountries: string[]
-): string | ExpressionSpecification {
+): string | readonly [string, ...unknown[]] {
   if (visitedCountries.length === 0) {
     return UNVISITED;
   }
@@ -52,60 +49,66 @@ function buildVisitedFillColor(
     ["in", ["get", "iso"], ["literal", visitedCountries]],
     FOREST,
     UNVISITED,
-  ];
+  ] as const;
 }
 
 interface ProfileWorldMapImplProps {
   height?: number;
 }
 
+const token = getMapboxAccessToken();
+if (token) {
+  Mapbox.setAccessToken(token);
+}
+
 /**
- * Native MapLibre implementation — only require this when
- * `isMapLibreAvailable()` is true (custom Expo Dev Client).
+ * Native Mapbox profile world map — only require this when
+ * `isMapboxAvailable()` is true (custom Expo Dev Client).
  */
-export function ProfileWorldMapImpl({ height = 200 }: ProfileWorldMapImplProps) {
+export function ProfileWorldMapImpl({
+  height = 200,
+}: ProfileWorldMapImplProps) {
   const visitedCountries = useVisitedCountries();
+  const fillColor = useMemo(
+    () => buildVisitedFillColor(visitedCountries),
+    [visitedCountries]
+  );
 
   return (
-    <View
-      className="w-full overflow-hidden rounded-2xl"
-      style={{ height }}
-    >
-      <Map
-        mapStyle={MAP_STYLE}
+    <View className="w-full overflow-hidden rounded-2xl" style={{ height }}>
+      <MapView
         style={{ flex: 1 }}
-        attribution={false}
-        logo={false}
-        compass={false}
+        styleJSON={BLANK_STYLE}
+        logoEnabled={false}
+        attributionEnabled={false}
+        compassEnabled={false}
+        scaleBarEnabled={false}
       >
         <Camera
-          initialViewState={{
-            center: [10, 20],
-            zoom: 0.8,
-          }}
-          minZoom={0}
-          maxZoom={6}
+          centerCoordinate={[10, 20]}
+          zoomLevel={0.8}
+          minZoomLevel={0}
+          maxZoomLevel={6}
+          animationDuration={0}
         />
-        <GeoJSONSource id="visited-countries" data={countriesData}>
-          <Layer
+        <ShapeSource id="visited-countries" shape={countriesData}>
+          <FillLayer
             id="visited-countries-fill"
-            type="fill"
-            paint={{
-              "fill-color": buildVisitedFillColor(visitedCountries),
-              "fill-opacity": 1,
+            style={{
+              fillColor: fillColor as never,
+              fillOpacity: 1,
             }}
           />
-          <Layer
+          <LineLayer
             id="visited-countries-outline"
-            type="line"
-            paint={{
-              "line-color": "#c5c9ac",
-              "line-width": 0.6,
-              "line-opacity": 0.9,
+            style={{
+              lineColor: "#c5c9ac",
+              lineWidth: 0.6,
+              lineOpacity: 0.9,
             }}
           />
-        </GeoJSONSource>
-      </Map>
+        </ShapeSource>
+      </MapView>
     </View>
   );
 }

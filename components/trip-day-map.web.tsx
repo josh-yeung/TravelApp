@@ -7,7 +7,7 @@ interface TripDayMapProps {
   spots: TripSpot[];
 }
 
-/** Web stub — MapLibre is native-only and must not be imported on web. */
+/** Web stub — Mapbox is native-only and must not be imported on web. */
 export function TripDayMap({ spots }: TripDayMapProps) {
   return (
     <View className="absolute inset-0 items-center justify-center bg-[#e5efe9] px-6">

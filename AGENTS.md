@@ -3,7 +3,7 @@
 ## Project Overview
 **App:** [App Name]
 **Goal:** A one-stop-shop travel app that generates logistically sound, day-by-day itineraries with interactive maps and direct booking links.
-**Stack:** React Native (Expo), TypeScript, Supabase, Gemini API, Google Places API, MapLibre.
+**Stack:** React Native (Expo), TypeScript, Supabase, Gemini, Geoapify (Brain 2), Mapbox (trip + profile maps).
 **Current Phase:** Phase 2 — Core Features
 
 ## How I Should Think (Level C: Learning & Building)
@@ -31,9 +31,9 @@
 
 ## Current State (Update This!)
 **Last Updated:** October 19, 2026
-**Working On:** Phase 2 — Two-Brain System
-**Recently Completed:** Saved Places / Bookmarks screen (Figma 261:5399 + 265:6559) — root stack `app/saved.tsx`, opened from the bookmark button on Explore and My Trips; mock collections + bookmarked spots with local chip/search filtering
-**Blocked By:** MapLibre needs a custom Expo dev client (not Expo Go) — Expo Go shows map placeholders instead of crashing; Supabase project credentials if not already in `.env`
+**Working On:** Phase 2 — Backend wiring (Slice 1 done: Mapbox trip day map)
+**Recently Completed:** Maps unified on Mapbox (`@rnmapbox/maps`) — trip day + profile; MapLibre removed (Android native conflict with Mapbox)
+**Blocked By:** Must rebuild with `npx expo run:android` (not Expo Go / `npm start` alone); Mapbox `pk.` token in `.env`
 
 ## Roadmap
 ### Phase 1: Foundation

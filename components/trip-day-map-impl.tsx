@@ -1,20 +1,21 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import {
+import Mapbox, {
   Camera,
-  GeoJSONSource,
-  Layer,
-  Map,
-} from "@maplibre/maplibre-react-native";
+  CircleLayer,
+  MapView,
+  ShapeSource,
+} from "@rnmapbox/maps";
 import type { FeatureCollection, Point } from "geojson";
 
 import type { LngLat, TripSpot } from "@/constants/trip-itineraries";
+import { getMapboxAccessToken } from "@/lib/mapbox-available";
 
 const LIME = "#8DE175";
 const OLIVE = "#536600";
 
-/** Light street basemap suitable for city-scale trip views. */
-const MAP_STYLE = "https://demotiles.maplibre.org/style.json";
+/** Mapbox Streets — detailed city basemap for trip day views. */
+const MAP_STYLE = "mapbox://styles/mapbox/streets-v12";
 
 interface TripDayMapImplProps {
   center: LngLat;
@@ -35,10 +36,13 @@ function spotsToGeoJSON(spots: TripSpot[]): FeatureCollection<Point> {
   };
 }
 
-/** Returns [west, south, east, north] padded around spot coordinates. */
-function boundsFromSpots(
+/**
+ * Returns Camera bounds { ne, sw } padded around spot coordinates.
+ * Mapbox Camera expects northeast and southwest corners.
+ */
+function cameraBoundsFromSpots(
   spots: TripSpot[]
-): [number, number, number, number] | null {
+): { ne: [number, number]; sw: [number, number] } | null {
   if (spots.length === 0) {
     return null;
   }
@@ -59,79 +63,77 @@ function boundsFromSpots(
   const padLng = Math.max((maxLng - minLng) * 0.35, 0.01);
   const padLat = Math.max((maxLat - minLat) * 0.35, 0.01);
 
-  return [
-    minLng - padLng,
-    minLat - padLat,
-    maxLng + padLng,
-    maxLat + padLat,
-  ];
+  return {
+    ne: [maxLng + padLng, maxLat + padLat],
+    sw: [minLng - padLng, minLat - padLat],
+  };
+}
+
+const token = getMapboxAccessToken();
+if (token) {
+  Mapbox.setAccessToken(token);
 }
 
 /**
- * Native MapLibre implementation — only require this when
- * `isMapLibreAvailable()` is true (custom Expo Dev Client).
+ * Native Mapbox implementation — only require this when
+ * `isMapboxAvailable()` is true (custom Expo Dev Client).
  */
 export function TripDayMapImpl({ center, spots }: TripDayMapImplProps) {
   const geojson = useMemo(() => spotsToGeoJSON(spots), [spots]);
-  const bounds = useMemo(() => boundsFromSpots(spots), [spots]);
+  const bounds = useMemo(() => cameraBoundsFromSpots(spots), [spots]);
 
   return (
     <View className="absolute inset-0">
-      <Map
-        mapStyle={MAP_STYLE}
+      <MapView
         style={{ flex: 1 }}
-        attribution={false}
-        logo={false}
-        compass={false}
+        styleURL={MAP_STYLE}
+        logoEnabled={false}
+        attributionEnabled
+        compassEnabled={false}
+        scaleBarEnabled={false}
       >
         {bounds ? (
           <Camera
             key={`${spots.map((s) => s.id).join("-")}-bounds`}
-            initialViewState={{
-              bounds,
-              padding: {
-                top: 80,
-                bottom: 160,
-                left: 40,
-                right: 40,
-              },
+            bounds={bounds}
+            padding={{
+              paddingTop: 80,
+              paddingBottom: 160,
+              paddingLeft: 40,
+              paddingRight: 40,
             }}
-            minZoom={10}
-            maxZoom={16}
+            maxZoomLevel={16}
+            animationDuration={0}
           />
         ) : (
           <Camera
             key={`${center[0]}-${center[1]}-center`}
-            initialViewState={{
-              center,
-              zoom: 12,
-            }}
-            minZoom={10}
-            maxZoom={16}
+            centerCoordinate={center}
+            zoomLevel={12}
+            maxZoomLevel={16}
+            animationDuration={0}
           />
         )}
-        <GeoJSONSource id="trip-day-spots" data={geojson}>
-          <Layer
+        <ShapeSource id="trip-day-spots" shape={geojson}>
+          <CircleLayer
             id="trip-day-spots-halo"
-            type="circle"
-            paint={{
-              "circle-radius": 14,
-              "circle-color": LIME,
-              "circle-opacity": 0.35,
+            style={{
+              circleRadius: 14,
+              circleColor: LIME,
+              circleOpacity: 0.35,
             }}
           />
-          <Layer
+          <CircleLayer
             id="trip-day-spots-fill"
-            type="circle"
-            paint={{
-              "circle-radius": 8,
-              "circle-color": OLIVE,
-              "circle-stroke-width": 2,
-              "circle-stroke-color": LIME,
+            style={{
+              circleRadius: 8,
+              circleColor: OLIVE,
+              circleStrokeWidth: 2,
+              circleStrokeColor: LIME,
             }}
           />
-        </GeoJSONSource>
-      </Map>
+        </ShapeSource>
+      </MapView>
     </View>
   );
 }

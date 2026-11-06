@@ -5,9 +5,9 @@
 - **Styling:** NativeWind (Tailwind CSS for React Native)
 - **Language:** TypeScript
 - **Backend / Database:** Supabase (PostgreSQL, Auth, Edge Functions)
-- **AI / Logic:** Google Gemini 1.5 Flash (via Edge Functions)
-- **Validation:** Google Places API (via Edge Functions)
-- **Maps:** MapLibre React Native (`@maplibre/maplibre-react-native`) — requires a custom dev client (not Expo Go)
+- **AI / Logic:** Google Gemini Flash (via Edge Functions) — Slice 3+
+- **Place validation (Brain 2):** Geoapify Geocoding + Places (via Edge Functions) — Slice 3+; no Google Places
+- **Maps:** Mapbox via `@rnmapbox/maps` (trip day + profile) — custom Expo dev client required (not Expo Go). MapLibre removed: it conflicts with Mapbox native codegen on Android.
 
 ## Project Structure
 app/                  (Expo Router screens: index, plan, my-trip, profile)
@@ -20,7 +20,7 @@ package.json          (Dependencies)
 
 ## Architectural Sovereignty
 - **Frontend Responsibility:** The mobile app handles UI rendering, state management, and capturing user input. It does NOT hold secret API keys.
-- **Backend Responsibility:** Supabase Edge Functions handle the heavy lifting. They receive constraints from the app, call Gemini to generate the itinerary, call Google Places to validate it, and return the sanitized data to the app.
+- **Backend Responsibility:** Supabase Edge Functions handle the heavy lifting. They receive constraints from the app, call Gemini to generate the itinerary, call Geoapify to validate places, and return the sanitized data to the app. Mapbox public token is used only for map tiles in the client.
 
 ## Error Handling Pattern
 - Use standard `try/catch` blocks for asynchronous API calls.

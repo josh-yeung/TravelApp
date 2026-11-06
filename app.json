@@ -41,7 +41,7 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "@maplibre/maplibre-react-native"
+      "@rnmapbox/maps"
     ],
     "experiments": {
       "typedRoutes": true,

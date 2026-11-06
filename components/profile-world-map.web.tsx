@@ -4,7 +4,7 @@ interface ProfileWorldMapProps {
   height?: number;
 }
 
-/** Web stub — MapLibre is native-only and must not be imported on web. */
+/** Web stub — Mapbox is native-only and must not be imported on web. */
 export function ProfileWorldMap({ height = 200 }: ProfileWorldMapProps) {
   return (
     <View
@@ -12,7 +12,7 @@ export function ProfileWorldMap({ height = 200 }: ProfileWorldMapProps) {
       style={{ height }}
     >
       <Text className="text-center text-sm font-poppins-medium text-forest">
-        Map is available on iOS/Android Dev Client
+        Map — open on iOS/Android Dev Client
       </Text>
     </View>
   );
