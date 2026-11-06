@@ -31,8 +31,8 @@
 
 ## Current State (Update This!)
 **Last Updated:** November 6, 2026
-**Working On:** Phase 2 — Backend wiring (Slice 1 done: Mapbox maps)
-**Recently Completed:** All in-app maps use Mapbox (`@rnmapbox/maps`) — trip day + profile world map. MapLibre is not used.
+**Working On:** Phase 2 — Backend wiring (Slice 2 done: shared trip types)
+**Recently Completed:** Shared trip types in `types/trip.ts` (UI + future generate-trip contract); maps on Mapbox only.
 **Blocked By:** Custom Expo dev client (`npx expo run:android` / `run:ios`); `EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN` (`pk.…`) in `.env`
 
 ## Roadmap

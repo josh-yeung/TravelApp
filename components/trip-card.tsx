@@ -1,12 +1,18 @@
-import { View, Text, Pressable, Image, type ImageSourcePropType } from "react-native";
+import { View, Text, Pressable, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
+import type { TripImageSource } from "@/types/trip";
 
 interface TripCardProps {
   title: string;
   dateRange: string;
-  image: ImageSourcePropType;
+  image: TripImageSource;
   onPress?: () => void;
   onMenuPress?: () => void;
+}
+
+function toImageSource(image: TripImageSource) {
+  return typeof image === "string" ? { uri: image } : image;
 }
 
 export function TripCard({
@@ -29,7 +35,7 @@ export function TripCard({
       }}
     >
       <Image
-        source={image}
+        source={toImageSource(image)}
         className="h-24 w-24 rounded-[24px]"
         resizeMode="cover"
       />

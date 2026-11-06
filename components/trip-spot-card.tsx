@@ -1,7 +1,7 @@
 import { View, Text, type ImageSourcePropType } from "react-native";
 import { Image } from "expo-image";
 
-import type { TripSpot } from "@/constants/trip-itineraries";
+import type { TripSpot } from "@/types/trip";
 
 const ICON_PIN = require("../assets/images/trip-day/pin.svg") as ImageSourcePropType;
 const ICON_CAR = require("../assets/images/trip-day/car.svg") as ImageSourcePropType;

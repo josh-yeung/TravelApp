@@ -1,16 +1,6 @@
-import type { ImageSourcePropType } from "react-native";
+import type { Trip } from "@/types/trip";
 
-import type { LngLat } from "@/constants/trip-itineraries";
-
-export interface Trip {
-  id: string;
-  title: string;
-  dateRange: string;
-  startDate: string;
-  endDate: string;
-  image: ImageSourcePropType;
-  center: LngLat;
-}
+export type { Trip } from "@/types/trip";
 
 export const PLANNED_TRIPS: Trip[] = [
   {

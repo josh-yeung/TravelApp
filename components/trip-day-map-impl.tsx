@@ -8,7 +8,7 @@ import Mapbox, {
 } from "@rnmapbox/maps";
 import type { FeatureCollection, Point } from "geojson";
 
-import type { LngLat, TripSpot } from "@/constants/trip-itineraries";
+import type { LngLat, TripSpot } from "@/types/trip";
 import { getMapboxAccessToken } from "@/lib/mapbox-available";
 
 const LIME = "#8DE175";

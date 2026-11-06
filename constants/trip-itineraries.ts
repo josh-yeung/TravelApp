@@ -1,27 +1,18 @@
 import type { ImageSourcePropType } from "react-native";
 
-export type LngLat = [number, number];
+import type {
+  LngLat,
+  TripDayItinerary,
+  TripGeo,
+  TripSpot,
+} from "@/types/trip";
 
-export interface TripSpot {
-  id: string;
-  name: string;
-  category: string;
-  image: ImageSourcePropType;
-  coordinates: LngLat;
-  transitLabel: string;
-}
-
-export interface TripDayItinerary {
-  date: string;
-  distanceLabel: string;
-  spotsCount: number;
-  spots: TripSpot[];
-}
-
-export interface TripGeo {
-  center: LngLat;
-  days: Record<string, TripDayItinerary>;
-}
+export type {
+  LngLat,
+  TripDayItinerary,
+  TripGeo,
+  TripSpot,
+} from "@/types/trip";
 
 const IMG_LOUVRE = require("../assets/images/trip-day/louvre.jpeg");
 const IMG_TUILERIES = require("../assets/images/trip-day/tuileries.jpeg");

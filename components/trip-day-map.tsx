@@ -1,6 +1,6 @@
 import { View, Text } from "react-native";
 
-import type { LngLat, TripSpot } from "@/constants/trip-itineraries";
+import type { LngLat, TripSpot } from "@/types/trip";
 import {
   getMapboxAccessToken,
   isMapboxAvailable,
