@@ -7,15 +7,15 @@
 - **Backend / Database:** Supabase (PostgreSQL, Auth, Edge Functions)
 - **AI / Logic:** Google Gemini Flash (via Edge Functions) — Slice 3+
 - **Place validation (Brain 2):** Geoapify Geocoding + Places (via Edge Functions) — Slice 3+; no Google Places
-- **Maps:** Mapbox via `@rnmapbox/maps` (trip day + profile) — custom Expo dev client required (not Expo Go). MapLibre removed: it conflicts with Mapbox native codegen on Android.
+- **Maps:** Mapbox only via `@rnmapbox/maps` (trip day Streets + profile world choropleth). Custom Expo dev client required (not Expo Go). **Not using MapLibre.**
 
 ## Project Structure
 app/                  (Expo Router screens: index, plan, my-trip, profile)
-components/           (Reusable UI: TripCard, ProfileWorldMap)
+components/           (Reusable UI: TripCard, TripDayMap, ProfileWorldMap)
 assets/geo/           (Country boundary GeoJSON for profile map shading)
-lib/                  (Helpers: supabase client, api callers)
+lib/                  (Helpers: supabase client, mapbox-available, api callers)
 supabase/functions/   (Edge Functions: generate-trip)
-app.json              (Expo config)
+app.json              (Expo config — includes `@rnmapbox/maps` plugin)
 package.json          (Dependencies)
 
 ## Architectural Sovereignty

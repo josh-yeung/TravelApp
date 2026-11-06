@@ -5,9 +5,9 @@ The user decides they want to take a weekend trip. They open the app, enter thei
 
 ## Must-Have Features
 - **Smart Onboarding Prompt:** Clean intake form for trip parameters.
-- **Two-Brain Generation:** Gemini generates the text plan; Google Places API validates locations and fetches coordinates.
+- **Two-Brain Generation:** Gemini generates the text plan; Geoapify validates locations and fetches coordinates (no Google Places in MVP).
 - **Integrated Bookings Hub:** Direct links to book flights, hotels, and rentals based on budget.
-- **Interactive Timeline & Map UI:** List/calendar views paired with a Mapbox map highlighting attractions.
+- **Interactive Timeline & Map UI:** List/calendar views paired with Mapbox maps highlighting attractions (not MapLibre).
 - **Customization Engine:** Drag-and-drop itinerary editing and route optimization.
 
 ## Excluded from MVP

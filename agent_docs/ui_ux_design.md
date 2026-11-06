@@ -115,10 +115,11 @@
 - Floating back buttons (circular, translucent dark background, white line icons).
 - **Action Bar:** A floating dark glassmorphic bar at the bottom containing the main action (e.g., "Start your trip").
 
-### 5. The Interactive Map (Mapbox)
-- **Base Style:** Mapbox Streets on trip day map; blank light canvas on profile world map.
-- **Profile world map:** Pan/zoom enabled; country fills via GeoJSON `Layer` typed `fill`, keyed by ISO code.
-- **Trip day map (`TripDayMap`):** Full-bleed Mapbox Streets (`mapbox://styles/mapbox/streets-v12`); camera fits day spot bounds (or city center). Circle markers — olive fill + lime halo/stroke.
+### 5. The Interactive Map (Mapbox — not MapLibre)
+- **SDK:** `@rnmapbox/maps` only. Requires a custom Expo Dev Client.
+- **Base Style:** Mapbox Streets on trip day map; blank light `styleJSON` canvas on profile world map (logo/attribution hidden on profile).
+- **Profile world map:** Pan/zoom enabled; country fills via Mapbox `ShapeSource` + `FillLayer` / `LineLayer`, keyed by ISO code.
+- **Trip day map (`TripDayMap`):** Full-bleed Mapbox Streets (`mapbox://styles/mapbox/streets-v12`); camera fits day spot bounds (or city center); no min zoom cap. Circle markers — olive fill + lime halo/stroke. Mapbox attribution kept (Streets tiles).
 - **Location Detail Overlay (upcoming):** When a user taps a pin, display details in a floating `<BlurView>` matching itinerary action bars.
 
 ### 6. Trip Bookings (`bookings/[tripId].tsx`)

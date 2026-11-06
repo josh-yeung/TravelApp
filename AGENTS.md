@@ -30,10 +30,10 @@
 - `agent_docs/testing.md`: Verification strategy.
 
 ## Current State (Update This!)
-**Last Updated:** October 19, 2026
-**Working On:** Phase 2 — Backend wiring (Slice 1 done: Mapbox trip day map)
-**Recently Completed:** Maps unified on Mapbox (`@rnmapbox/maps`) — trip day + profile; MapLibre removed (Android native conflict with Mapbox)
-**Blocked By:** Must rebuild with `npx expo run:android` (not Expo Go / `npm start` alone); Mapbox `pk.` token in `.env`
+**Last Updated:** November 6, 2026
+**Working On:** Phase 2 — Backend wiring (Slice 1 done: Mapbox maps)
+**Recently Completed:** All in-app maps use Mapbox (`@rnmapbox/maps`) — trip day + profile world map. MapLibre is not used.
+**Blocked By:** Custom Expo dev client (`npx expo run:android` / `run:ios`); `EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN` (`pk.…`) in `.env`
 
 ## Roadmap
 ### Phase 1: Foundation
@@ -43,17 +43,18 @@
 
 ### Phase 2: Core Features
 - [x] Build Smart Onboarding Prompt (Destination, dates, budget, vibes)
-- [ ] Implement "Two-Brain" System (Gemini generation + Google Places validation via Edge Functions)
+- [ ] Implement "Two-Brain" System (Gemini generation + Geoapify validation via Edge Functions)
 - [ ] Build Interactive Timeline (Drag-and-drop cards)
-- [x] Profile screen with MapLibre world map (country shading foundation)
-- [x] Integrate MapLibre UI for itinerary visual routing (trip day map + pins; routing polish later)
+- [x] Profile screen with Mapbox world map (country shading foundation)
+- [x] Integrate Mapbox UI for itinerary visual routing (trip day map + pins; routing polish later)
 - [x] Build trip Bookings screen (mock UI; provider deep links later; no cross-trip hub)
 - [x] Explore tab UI (Figma: search, popular + regional destination carousels; mock only)
 - [x] Explore City screen (Paris mock from Figma; nested Explore stack keeps floating dock)
 - [x] Saved Places / Bookmarks screen (mock collections + spots; in-memory remove; persistence later)
 
 ## What NOT To Do
-- Do NOT expose Google or Gemini API keys in the mobile frontend (use Supabase Edge Functions).
-- Do NOT call Google Places API unnecessarily; strictly manage calls to stay within the free tier.
+- Do NOT expose Google, Gemini, or Geoapify API keys in the mobile frontend (use Supabase Edge Functions). Mapbox **public** (`pk.…`) token is OK in the client for map tiles.
+- Do NOT use MapLibre — maps are Mapbox only (`@rnmapbox/maps`); the two native SDKs conflict on Android.
+- Do NOT use Google Places in MVP (Brain 2 is Geoapify).
 - Do NOT add features not listed in the MVP scope (e.g., social collaboration).
 - Do NOT use the `any` type in TypeScript. Use `unknown` with type guards.
