@@ -1,4 +1,4 @@
-import type { ImageSourcePropType } from "react-native";
+import type { TripImageSource } from "@/types/trip";
 
 export interface FlightBooking {
   id: string;
@@ -14,7 +14,7 @@ export interface FlightBooking {
 
 export interface TripBookingsSummary {
   tripId: string;
-  heroImage: ImageSourcePropType;
+  heroImage: TripImageSource;
   staysCta: string;
   flights: FlightBooking[];
 }
@@ -84,4 +84,25 @@ export function getTripBookings(
   tripId: string
 ): TripBookingsSummary | undefined {
   return TRIP_BOOKINGS[tripId];
+}
+
+/** Mock rows for demo trips; empty shell for generated / DB trips. */
+export function resolveTripBookings(
+  tripId: string,
+  heroImage: TripImageSource
+): TripBookingsSummary {
+  const existing = TRIP_BOOKINGS[tripId];
+  if (existing) {
+    return existing;
+  }
+
+  const hasHero =
+    typeof heroImage === "string" ? heroImage.trim().length > 0 : true;
+
+  return {
+    tripId,
+    heroImage: hasHero ? heroImage : PARIS_HERO,
+    staysCta: "Find a place to stay",
+    flights: [],
+  };
 }

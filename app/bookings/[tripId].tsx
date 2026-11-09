@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   Pressable,
+  ActivityIndicator,
   type ImageSourcePropType,
 } from "react-native";
 import { Image } from "expo-image";
@@ -15,15 +16,18 @@ import { BookingEmptyState } from "@/components/booking-empty-state";
 import { BookingFlightCard } from "@/components/booking-flight-card";
 import { BookingSectionHeader } from "@/components/booking-section-header";
 import { BookingStaysSearchCard } from "@/components/booking-stays-search-card";
-import { getTripBookings } from "@/constants/bookings";
+import { resolveTripBookings } from "@/constants/bookings";
 import { getTripById } from "@/constants/trips";
 import { formatTripDateRange } from "@/lib/calendar";
+import { getTripWithGeo } from "@/lib/trips-api";
+import type { Trip } from "@/types/trip";
 
 const ICON_BACK = require("../../assets/images/bookings/back.svg") as ImageSourcePropType;
 const ICON_MAP_PIN = require("../../assets/images/bookings/map-pin.svg") as ImageSourcePropType;
 const ICON_CALENDAR = require("../../assets/images/bookings/calendar-sm.svg") as ImageSourcePropType;
 const ICON_BED = require("../../assets/images/bookings/bed.svg") as ImageSourcePropType;
 const ICON_CAR = require("../../assets/images/bookings/car.svg") as ImageSourcePropType;
+const ICON_PLANE = require("../../assets/images/bookings/plane-path.svg") as ImageSourcePropType;
 
 function CircleIconButton({
   icon,
@@ -61,20 +65,102 @@ export default function TripBookingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const trip = typeof tripId === "string" ? getTripById(tripId) : undefined;
-  const bookings =
-    typeof tripId === "string" ? getTripBookings(tripId) : undefined;
+  const id = typeof tripId === "string" ? tripId : "";
+
+  const [trip, setTrip] = useState<Trip | undefined>(() =>
+    id ? getTripById(id) : undefined
+  );
+  const [isLoading, setIsLoading] = useState(() =>
+    id ? !getTripById(id) : false
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [staysSearchExpanded, setStaysSearchExpanded] = useState(false);
 
   useEffect(() => {
-    if (!trip) {
-      router.back();
+    if (!id) {
+      setTrip(undefined);
+      setIsLoading(false);
+      return;
     }
-  }, [trip, router]);
 
-  if (!trip || !bookings) {
-    return null;
+    const local = getTripById(id);
+    if (local) {
+      setTrip(local);
+      setIsLoading(false);
+      setLoadError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+
+    void getTripWithGeo(id)
+      .then((payload) => {
+        if (cancelled) {
+          return;
+        }
+        if (!payload) {
+          setTrip(undefined);
+          setLoadError("Trip not found");
+          return;
+        }
+        setTrip(payload.trip);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        setTrip(undefined);
+        setLoadError(
+          error instanceof Error ? error.message : "Could not load trip"
+        );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-background"
+        style={{ paddingTop: insets.top }}
+      >
+        <ActivityIndicator color="#44655A" />
+        <Text className="mt-3 text-base font-poppins text-subtitle">
+          Loading bookings…
+        </Text>
+      </View>
+    );
   }
+
+  if (!trip) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-background px-8"
+        style={{ paddingTop: insets.top }}
+      >
+        <Text className="mb-4 text-center text-base font-poppins text-[#8b2e2e]">
+          {loadError ?? "Trip not found"}
+        </Text>
+        <Pressable
+          onPress={() => router.back()}
+          className="rounded-pill bg-olive px-5 py-3"
+        >
+          <Text className="text-sm font-poppins-semibold text-white">Back</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const bookings = resolveTripBookings(trip.id, trip.image);
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -89,12 +175,7 @@ export default function TripBookingsScreen() {
           icon={ICON_MAP_PIN}
           iconWidth={16}
           iconHeight={20}
-          onPress={() =>
-            router.push({
-              pathname: "/trip/[id]",
-              params: { id: trip.id },
-            })
-          }
+          onPress={() => router.back()}
         />
       </View>
 
@@ -158,9 +239,19 @@ export default function TripBookingsScreen() {
 
           <View className="w-full gap-4">
             <BookingSectionHeader title="Flights" />
-            {bookings.flights.map((flight) => (
-              <BookingFlightCard key={flight.id} flight={flight} />
-            ))}
+            {bookings.flights.length > 0 ? (
+              bookings.flights.map((flight) => (
+                <BookingFlightCard key={flight.id} flight={flight} />
+              ))
+            ) : (
+              <BookingEmptyState
+                icon={ICON_PLANE}
+                iconWidth={48}
+                iconHeight={20}
+                message="No flights yet"
+                ctaLabel="Find a flight"
+              />
+            )}
           </View>
 
           <View className="w-full gap-4 pt-6">
@@ -179,7 +270,7 @@ export default function TripBookingsScreen() {
                 iconWidth={37}
                 iconHeight={33}
                 message="No stays yet"
-                ctaLabel="Find a place to stay"
+                ctaLabel={bookings.staysCta}
                 onCtaPress={() => setStaysSearchExpanded(true)}
               />
             )}
