@@ -2,7 +2,7 @@ import type { ImageSourcePropType } from "react-native";
 
 /**
  * Shared trip types — contract for UI mocks, Edge Function JSON, and (later) Postgres.
- * Slice 2: types only. Mocks still power the app; Gemini/Geoapify come in Slice 3+.
+ * Used by the UI mocks and by `supabase/functions/generate-trip` (Edge types mirrored without RN).
  */
 
 /** [longitude, latitude] — Mapbox / GeoJSON order. */

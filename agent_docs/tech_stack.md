@@ -5,8 +5,8 @@
 - **Styling:** NativeWind (Tailwind CSS for React Native)
 - **Language:** TypeScript
 - **Backend / Database:** Supabase (PostgreSQL, Auth, Edge Functions)
-- **AI / Logic:** Google Gemini Flash (via Edge Functions) — Slice 3+
-- **Place validation (Brain 2):** Geoapify Geocoding + Places (via Edge Functions) — Slice 3+; no Google Places
+- **AI / Logic:** Gemini `2.5-flash-lite` via `supabase/functions/generate-trip` (capped 3 days × 2 spots for Edge limits)
+- **Place validation (Brain 2):** Geoapify Geocoding + name cross-check in the same Edge Function; no Google Places
 - **Maps:** Mapbox only via `@rnmapbox/maps` (trip day Streets + profile world choropleth). Custom Expo dev client required (not Expo Go). **Not using MapLibre.**
 
 ## Project Structure
