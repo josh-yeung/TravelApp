@@ -13,7 +13,7 @@
 app/                  (Expo Router screens: index, plan, my-trip, profile)
 components/           (Reusable UI: TripCard, TripDayMap, ProfileWorldMap)
 assets/geo/           (Country boundary GeoJSON for profile map shading)
-lib/                  (Helpers: supabase client, mapbox-available, api callers)
+lib/                  (Helpers: supabase client, generate-trip invoke, in-memory generated trips, mapbox-available)
 types/                (Shared contracts: trip.ts for UI + Edge Function JSON)
 supabase/functions/   (Edge Functions: generate-trip)
 app.json              (Expo config — includes `@rnmapbox/maps` plugin)

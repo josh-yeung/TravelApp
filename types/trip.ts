@@ -56,7 +56,7 @@ export interface TripGeo {
 }
 
 // ---------------------------------------------------------------------------
-// Plan wizard → generate-trip request (Slice 4 will send this)
+// Plan wizard → generate-trip request (Slice 4: Plan How CTA)
 // ---------------------------------------------------------------------------
 
 export interface GenerateTripRequest {

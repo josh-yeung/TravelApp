@@ -1,5 +1,9 @@
 import type { ImageSourcePropType } from "react-native";
 
+import {
+  getGeneratedDayItinerary,
+  getGeneratedTripGeo,
+} from "@/lib/generated-trips";
 import type {
   LngLat,
   TripDayItinerary,
@@ -364,12 +368,14 @@ const TRIP_GEO: Record<string, TripGeo> = {
 };
 
 export function getTripGeo(tripId: string): TripGeo | undefined {
-  return TRIP_GEO[tripId];
+  return getGeneratedTripGeo(tripId) ?? TRIP_GEO[tripId];
 }
 
 export function getDayItinerary(
   tripId: string,
   date: string
 ): TripDayItinerary | undefined {
-  return TRIP_GEO[tripId]?.days[date];
+  return (
+    getGeneratedDayItinerary(tripId, date) ?? TRIP_GEO[tripId]?.days[date]
+  );
 }

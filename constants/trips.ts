@@ -1,3 +1,4 @@
+import { getGeneratedTrip } from "@/lib/generated-trips";
 import type { Trip } from "@/types/trip";
 
 export type { Trip } from "@/types/trip";
@@ -33,5 +34,5 @@ export const PLANNED_TRIPS: Trip[] = [
 ];
 
 export function getTripById(id: string): Trip | undefined {
-  return PLANNED_TRIPS.find((trip) => trip.id === id);
+  return getGeneratedTrip(id) ?? PLANNED_TRIPS.find((trip) => trip.id === id);
 }

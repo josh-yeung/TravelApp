@@ -30,10 +30,10 @@
 - `agent_docs/testing.md`: Verification strategy.
 
 ## Current State (Update This!)
-**Last Updated:** November 6, 2026
-**Working On:** Phase 2 — Backend wiring (ready for Slice 4)
-**Recently Completed:** `generate-trip` verified end-to-end (Gemini + Geoapify → trip JSON); Edge-slim caps in place
-**Blocked By:** Slice 4 — wire Plan How CTA; Slice 5 — Postgres persist; Mapbox Dev Client for maps
+**Last Updated:** November 8, 2026
+**Working On:** Phase 2 — Backend wiring (Slice 5 next)
+**Recently Completed:** Slice 4 — Plan How CTA → `lib/generate-trip.ts` → Edge Function; in-memory trip handoff to `/trip/[id]`
+**Blocked By:** Slice 5 — Postgres persist; Mapbox Dev Client for maps
 
 ## Roadmap
 ### Phase 1: Foundation
@@ -43,7 +43,7 @@
 
 ### Phase 2: Core Features
 - [x] Build Smart Onboarding Prompt (Destination, dates, budget, vibes)
-- [x] Implement "Two-Brain" System Edge Function (Gemini + Geoapify) — UI invoke + DB persist still pending
+- [x] Implement "Two-Brain" System Edge Function (Gemini + Geoapify) — UI invoke done; DB persist still pending
 - [ ] Build Interactive Timeline (Drag-and-drop cards)
 - [x] Profile screen with Mapbox world map (country shading foundation)
 - [x] Integrate Mapbox UI for itinerary visual routing (trip day map + pins; routing polish later)

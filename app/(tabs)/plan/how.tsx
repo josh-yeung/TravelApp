@@ -5,12 +5,13 @@ import {
   ScrollView,
   Pressable,
   TextInput,
+  ActivityIndicator,
   type ImageSourcePropType,
 } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PlanBudgetCard } from "@/components/plan-budget-card";
@@ -30,11 +31,28 @@ import {
   PACING_SPOTS,
   TRANSIT_OPTIONS,
 } from "@/constants/plan-how-options";
+import {
+  SAVED_DESTINATIONS,
+  TRENDING_DESTINATIONS,
+} from "@/constants/plan-destinations";
+import {
+  RESTAURANT_CUISINES,
+  RESTAURANT_DINING_STYLES,
+} from "@/constants/plan-restaurant-filters";
+import {
+  GenerateTripError,
+  generateTrip,
+} from "@/lib/generate-trip";
+import { saveGeneratedTrip } from "@/lib/generated-trips";
+import type { GenerateTripRequest } from "@/types/trip";
 
 const ICON_GPS =
   require("../../../assets/images/plan/how/gps.svg") as ImageSourcePropType;
 const ICON_HOUSE =
   require("../../../assets/images/plan/how/house.svg") as ImageSourcePropType;
+
+const ALL_DESTINATIONS = [...TRENDING_DESTINATIONS, ...SAVED_DESTINATIONS];
+
 function toggleId(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
 }
@@ -44,9 +62,42 @@ function tierIdForBudget(amount: number): string | null {
   return match ? match.id : null;
 }
 
+function splitCsv(value: string | string[] | undefined): string[] {
+  const raw = Array.isArray(value) ? value.join(",") : value ?? "";
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function destinationNamesFromIds(ids: string[]): string[] {
+  return ids.map((id) => {
+    const match = ALL_DESTINATIONS.find((destination) => destination.id === id);
+    return match?.name ?? id;
+  });
+}
+
+function labelsFromIds(
+  ids: string[],
+  options: Array<{ id: string; label: string }>
+): string[] {
+  return ids.map((id) => {
+    const match = options.find((option) => option.id === id);
+    return match?.label ?? id;
+  });
+}
+
 export default function PlanHowScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{
+    destinations?: string;
+    startDate?: string;
+    endDate?: string;
+    cuisines?: string;
+    diningStyles?: string;
+    mode?: string;
+  }>();
 
   const [startingLocation, setStartingLocation] = useState(
     DEFAULT_STARTING_LOCATION
@@ -63,6 +114,8 @@ export default function PlanHowScreen() {
   >(DEFAULT_BUDGET_TIER_ID);
   const [spotsPerDay, setSpotsPerDay] = useState(DEFAULT_SPOTS_PER_DAY);
   const [selectedPacingId, setSelectedPacingId] = useState(DEFAULT_PACING_ID);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
 
   const hasStartingLocation = startingLocation.trim().length > 0;
   const hasTransit = selectedTransitIds.length > 0;
@@ -74,6 +127,95 @@ export default function PlanHowScreen() {
     hasAccommodation &&
     hasPacing &&
     budget >= 0;
+
+  async function handlePlanPress(): Promise<void> {
+    console.log("[PlanHow] Plan pressed", {
+      params,
+      isGenerating,
+      startingLocation,
+      selectedTransitIds,
+      selectedAccommodationIds,
+      budget,
+      selectedPacingId,
+      spotsPerDay,
+    });
+
+    if (isGenerating) {
+      console.log("[PlanHow] Ignored press — already generating");
+      return;
+    }
+
+    setPlanError(null);
+
+    const destinationIds = splitCsv(params.destinations);
+    const startDate =
+      typeof params.startDate === "string" ? params.startDate.trim() : "";
+    const endDate =
+      typeof params.endDate === "string" ? params.endDate.trim() : "";
+
+    if (destinationIds.length === 0 || !startDate || !endDate) {
+      const message =
+        "Missing trip details. Go back and choose a destination and dates before planning.";
+      console.log("[PlanHow] Validation failed", {
+        destinationIds,
+        startDate,
+        endDate,
+      });
+      setPlanError(message);
+      return;
+    }
+
+    const cuisineIds = splitCsv(params.cuisines);
+    const diningStyleIds = splitCsv(params.diningStyles);
+    const mode = typeof params.mode === "string" ? params.mode : undefined;
+
+    const request: GenerateTripRequest = {
+      destinations: destinationNamesFromIds(destinationIds),
+      startDate,
+      endDate,
+      cuisines: labelsFromIds(cuisineIds, RESTAURANT_CUISINES),
+      diningStyles: labelsFromIds(diningStyleIds, RESTAURANT_DINING_STYLES),
+      mode,
+      startingLocation: startingLocation.trim(),
+      transitIds: selectedTransitIds,
+      accommodationIds: selectedAccommodationIds,
+      budget,
+      pacingId: selectedPacingId,
+      spotsPerDay,
+    };
+
+    console.log("[PlanHow] Calling generate-trip", request);
+    setIsGenerating(true);
+    try {
+      const result = await generateTrip(request);
+      console.log("[PlanHow] Success", {
+        tripId: result.trip.id,
+        title: result.trip.title,
+        dayCount: Object.keys(result.geo.days).length,
+      });
+      saveGeneratedTrip(result);
+      router.push({
+        pathname: "/trip/[id]",
+        params: { id: result.trip.id },
+      });
+    } catch (error) {
+      const message =
+        error instanceof GenerateTripError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : "Could not generate this trip. Try again.";
+      const droppedNote =
+        error instanceof GenerateTripError && error.dropped.length > 0
+          ? ` Dropped: ${error.dropped.join(", ")}.`
+          : "";
+      const fullMessage = `${message}${droppedNote}`;
+      console.log("[PlanHow] Failed", error);
+      setPlanError(fullMessage);
+    } finally {
+      setIsGenerating(false);
+    }
+  }
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -144,6 +286,7 @@ export default function PlanHowScreen() {
               className="min-w-0 flex-1 text-sm font-poppins text-[#181c1d] leading-5"
               placeholder="City, Country"
               placeholderTextColor="#444932"
+              editable={!isGenerating}
             />
           </View>
         </View>
@@ -164,9 +307,12 @@ export default function PlanHowScreen() {
                   iconWidth={option.iconWidth}
                   iconHeight={option.iconHeight}
                   selected={selectedTransitIds.includes(option.id)}
-                  onPress={() =>
-                    setSelectedTransitIds((prev) => toggleId(prev, option.id))
-                  }
+                  onPress={() => {
+                    if (isGenerating) {
+                      return;
+                    }
+                    setSelectedTransitIds((prev) => toggleId(prev, option.id));
+                  }}
                 />
               </View>
             ))}
@@ -189,11 +335,14 @@ export default function PlanHowScreen() {
                   iconWidth={option.iconWidth}
                   iconHeight={option.iconHeight}
                   selected={selectedAccommodationIds.includes(option.id)}
-                  onPress={() =>
+                  onPress={() => {
+                    if (isGenerating) {
+                      return;
+                    }
                     setSelectedAccommodationIds((prev) =>
                       toggleId(prev, option.id)
-                    )
-                  }
+                    );
+                  }}
                 />
               </View>
             ))}
@@ -204,10 +353,16 @@ export default function PlanHowScreen() {
           budget={budget}
           selectedTierId={selectedBudgetTierId}
           onBudgetChange={(amount) => {
+            if (isGenerating) {
+              return;
+            }
             setBudget(amount);
             setSelectedBudgetTierId(tierIdForBudget(amount));
           }}
           onTierPress={(tierId, amount) => {
+            if (isGenerating) {
+              return;
+            }
             setBudget(amount);
             setSelectedBudgetTierId(tierId);
           }}
@@ -216,8 +371,16 @@ export default function PlanHowScreen() {
         <PlanDailyPacingCard
           spotsPerDay={spotsPerDay}
           selectedPacingId={selectedPacingId}
-          onSpotsChange={setSpotsPerDay}
+          onSpotsChange={(value) => {
+            if (isGenerating) {
+              return;
+            }
+            setSpotsPerDay(value);
+          }}
           onPacingPress={(pacingId) => {
+            if (isGenerating) {
+              return;
+            }
             setSelectedPacingId(pacingId);
             const spots = PACING_SPOTS[pacingId];
             if (typeof spots === "number") {
@@ -244,9 +407,17 @@ export default function PlanHowScreen() {
             paddingTop: 20,
             paddingBottom: Math.max(insets.bottom, 12) + 72,
             alignItems: "center",
+            gap: 10,
           }}
           pointerEvents="box-none"
         >
+          {planError ? (
+            <View className="w-full max-w-[340px] rounded-2xl border border-[#c45c5c]/40 bg-[#fdecec] px-4 py-3">
+              <Text className="text-center text-xs font-poppins-semibold text-[#8b2e2e] leading-4">
+                {planError}
+              </Text>
+            </View>
+          ) : null}
           <Pressable
             className="w-[300px] flex-row items-center justify-center rounded-pill bg-olive py-5"
             style={{
@@ -255,17 +426,31 @@ export default function PlanHowScreen() {
               shadowOpacity: 0.1,
               shadowRadius: 15,
               elevation: 4,
+              opacity: isGenerating ? 0.85 : 1,
             }}
+            disabled={isGenerating}
             onPress={() => {
-              // Stub — itinerary generation later
+              console.log("[PlanHow] Olive Plan CTA onPress fired");
+              void handlePlanPress();
             }}
           >
-            <Text className="text-sm font-poppins-semibold text-white tracking-[0.7px] leading-5">
-              Plan
-            </Text>
-            <View className="pl-2">
-              <Ionicons name="pencil" size={16} color="#ffffff" />
-            </View>
+            {isGenerating ? (
+              <>
+                <ActivityIndicator color="#ffffff" />
+                <Text className="pl-3 text-sm font-poppins-semibold text-white tracking-[0.7px] leading-5">
+                  Planning…
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text className="text-sm font-poppins-semibold text-white tracking-[0.7px] leading-5">
+                  Plan
+                </Text>
+                <View className="pl-2">
+                  <Ionicons name="pencil" size={16} color="#ffffff" />
+                </View>
+              </>
+            )}
           </Pressable>
         </LinearGradient>
       ) : null}
