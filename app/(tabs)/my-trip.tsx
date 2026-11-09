@@ -1,10 +1,18 @@
-import { useState } from "react";
-import { View, Text, ScrollView, Pressable } from "react-native";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  ActivityIndicator,
+  RefreshControl,
+} from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TripCard } from "@/components/trip-card";
-import { PLANNED_TRIPS } from "@/constants/trips";
+import { listMyTrips } from "@/lib/trips-api";
+import type { Trip } from "@/types/trip";
 
 type TripTab = "planned" | "past";
 
@@ -12,8 +20,41 @@ export default function MyTripsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TripTab>("planned");
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const trips = activeTab === "planned" ? PLANNED_TRIPS : [];
+  const loadTrips = useCallback(async (mode: "initial" | "refresh") => {
+    if (mode === "initial") {
+      setIsLoading(true);
+    } else {
+      setIsRefreshing(true);
+    }
+    setError(null);
+    try {
+      const next = await listMyTrips();
+      setTrips(next);
+    } catch (loadError) {
+      const message =
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load trips";
+      setError(message);
+      console.error("[MyTrips] load failed", loadError);
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadTrips("initial");
+    }, [loadTrips])
+  );
+
+  const visibleTrips = activeTab === "planned" ? trips : [];
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -21,6 +62,14 @@ export default function MyTripsScreen() {
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => {
+              void loadTrips("refresh");
+            }}
+          />
+        }
       >
         <View className="flex-row items-center justify-between px-5 pt-2 pb-4">
           <Pressable
@@ -62,14 +111,39 @@ export default function MyTripsScreen() {
           </View>
 
           <View className="w-full gap-6">
-            {trips.length === 0 ? (
+            {isLoading ? (
+              <View className="items-center py-12">
+                <ActivityIndicator color="#44655A" />
+                <Text className="mt-3 text-base font-poppins text-subtitle">
+                  Loading trips…
+                </Text>
+              </View>
+            ) : error ? (
+              <View className="items-center gap-3 py-12">
+                <Text className="text-center text-base font-poppins text-[#8b2e2e]">
+                  {error}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    void loadTrips("initial");
+                  }}
+                  className="rounded-pill bg-olive px-4 py-2"
+                >
+                  <Text className="text-sm font-poppins-semibold text-white">
+                    Retry
+                  </Text>
+                </Pressable>
+              </View>
+            ) : visibleTrips.length === 0 ? (
               <View className="items-center py-12">
                 <Text className="text-base font-poppins text-subtitle">
-                  No past trips yet
+                  {activeTab === "planned"
+                    ? "No planned trips yet — tap Plan to generate one"
+                    : "No past trips yet"}
                 </Text>
               </View>
             ) : (
-              trips.map((trip) => (
+              visibleTrips.map((trip) => (
                 <TripCard
                   key={trip.id}
                   title={trip.title}
@@ -95,6 +169,7 @@ export default function MyTripsScreen() {
               shadowRadius: 8,
               elevation: 4,
             }}
+            onPress={() => router.push("/plan")}
           >
             <Ionicons name="add" size={18} color="#44655A" />
             <Text className="text-lg font-poppins-bold text-black">

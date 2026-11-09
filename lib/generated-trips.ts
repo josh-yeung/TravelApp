@@ -6,8 +6,8 @@ import type {
 } from "@/types/trip";
 
 /**
- * In-memory cache for Slice 4 — holds generate-trip results until Slice 5
- * persists them to Postgres. Survives navigation within the session only.
+ * In-memory warm cache for generated/DB-loaded trips (session only).
+ * Postgres is the source of truth after Slice 5.
  */
 
 const store = new Map<string, GenerateTripResponse>();

@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { ensureAnonSession } from "@/lib/ensure-anon-session";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,9 +33,13 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync();
+    if (!fontsLoaded) {
+      return;
     }
+    void ensureAnonSession().catch((error: unknown) => {
+      console.error("[auth] Failed to ensure anonymous session", error);
+    });
+    SplashScreen.hideAsync();
   }, [fontsLoaded]);
 
   if (!fontsLoaded) {

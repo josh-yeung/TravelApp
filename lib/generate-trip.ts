@@ -1,3 +1,4 @@
+import { ensureAnonSession } from "@/lib/ensure-anon-session";
 import { supabase } from "@/lib/supabase";
 import type { GenerateTripRequest, GenerateTripResponse, Trip, TripGeo } from "@/types/trip";
 
@@ -85,6 +86,8 @@ function assertResponse(data: unknown): GenerateTripResponse {
 export async function generateTrip(
   request: GenerateTripRequest
 ): Promise<GenerateTripResponse> {
+  await ensureAnonSession();
+
   const { data, error } = await supabase.functions.invoke<unknown>(
     "generate-trip",
     { body: request }

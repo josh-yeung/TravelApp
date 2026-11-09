@@ -10,6 +10,7 @@ import { CORS_HEADERS, jsonResponse } from "./cors.ts";
 import { generateDraftItinerary } from "./gemini.ts";
 import { geocodeCityCenter, resolveStop } from "./geoapify.ts";
 import { GEOCODE_CONCURRENCY, mapPool } from "./limits.ts";
+import { persistGeneratedTrip } from "./persist.ts";
 import { parseGenerateTripRequest } from "./validate.ts";
 import type { GeminiDraftStop, GeoapifyHit } from "./types.ts";
 
@@ -20,6 +21,11 @@ Deno.serve(async (req) => {
 
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) {
+    return jsonResponse({ error: "Sign in required" }, 401);
   }
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
@@ -95,6 +101,8 @@ Deno.serve(async (req) => {
       transitIds: request.transitIds,
     });
 
+    await persistGeneratedTrip(authHeader, payload);
+
     return jsonResponse({
       ...payload,
       meta: {
@@ -108,8 +116,11 @@ Deno.serve(async (req) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("generate-trip error:", message);
-    const status =
-      message.includes("must be") || message.includes("required") ? 400 : 500;
+    const status = message.includes("Sign in required")
+      ? 401
+      : message.includes("must be") || message.includes("required")
+        ? 400
+        : 500;
     return jsonResponse({ error: message }, status);
   }
 });

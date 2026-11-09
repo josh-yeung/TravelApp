@@ -3,6 +3,8 @@ import {
   View,
   ScrollView,
   Pressable,
+  ActivityIndicator,
+  Text,
   useWindowDimensions,
   type ImageSourcePropType,
 } from "react-native";
@@ -22,6 +24,9 @@ import {
   eachIsoDateInRange,
   monthsForTrip,
 } from "@/lib/calendar";
+import { getGeneratedTrip } from "@/lib/generated-trips";
+import { getTripWithGeo } from "@/lib/trips-api";
+import type { Trip } from "@/types/trip";
 
 const ICON_BACK = require("../../assets/images/calendar/back.svg") as ImageSourcePropType;
 const ICON_MAP_PIN = require("../../assets/images/bookings/map-pin.svg") as ImageSourcePropType;
@@ -60,16 +65,80 @@ function CircleIconButton({
   );
 }
 
+function resolveLocalTrip(id: string): Trip | undefined {
+  return getGeneratedTrip(id) ?? getTripById(id);
+}
+
 export default function TripCalendarScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { height: windowHeight } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const trip = typeof id === "string" ? getTripById(id) : undefined;
+  const tripId = typeof id === "string" ? id : "";
 
+  const [trip, setTrip] = useState<Trip | undefined>(() =>
+    tripId ? resolveLocalTrip(tripId) : undefined
+  );
+  const [isLoading, setIsLoading] = useState(() =>
+    tripId ? !resolveLocalTrip(tripId) : false
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<ScreenMode>("month");
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const sheetRef = useRef<BottomSheet>(null);
+
+  useEffect(() => {
+    if (!tripId) {
+      setTrip(undefined);
+      setIsLoading(false);
+      return;
+    }
+
+    const local = resolveLocalTrip(tripId);
+    if (local) {
+      setTrip(local);
+      setIsLoading(false);
+      setLoadError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+
+    void getTripWithGeo(tripId)
+      .then((payload) => {
+        if (cancelled) {
+          return;
+        }
+        if (payload) {
+          setTrip(payload.trip);
+          setLoadError(null);
+        } else {
+          setTrip(undefined);
+          setLoadError("Trip not found");
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        const message =
+          error instanceof Error ? error.message : "Could not load trip";
+        setLoadError(message);
+        setTrip(undefined);
+        console.error("[TripScreen] load failed", error);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId]);
 
   const tripDates = useMemo(
     () =>
@@ -90,10 +159,10 @@ export default function TripCalendarScreen() {
   }, [windowHeight]);
 
   useEffect(() => {
-    if (!trip) {
+    if (!isLoading && !trip && !loadError) {
       router.back();
     }
-  }, [trip, router]);
+  }, [isLoading, trip, loadError, router]);
 
   const openDayView = useCallback((isoDate: string) => {
     setSelectedDate(isoDate);
@@ -119,8 +188,37 @@ export default function TripCalendarScreen() {
     });
   }, [router, trip]);
 
+  if (isLoading) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-background"
+        style={{ paddingTop: insets.top }}
+      >
+        <ActivityIndicator color="#44655A" />
+        <Text className="mt-3 text-base font-poppins text-subtitle">
+          Loading trip…
+        </Text>
+      </View>
+    );
+  }
+
   if (!trip) {
-    return null;
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-background px-8"
+        style={{ paddingTop: insets.top }}
+      >
+        <Text className="mb-4 text-center text-base font-poppins text-[#8b2e2e]">
+          {loadError ?? "Trip not found"}
+        </Text>
+        <Pressable
+          onPress={handleBack}
+          className="rounded-pill bg-olive px-5 py-3"
+        >
+          <Text className="text-sm font-poppins-semibold text-white">Back</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   const months = monthsForTrip(trip.startDate, trip.endDate);
