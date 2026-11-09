@@ -30,9 +30,9 @@
 - `agent_docs/testing.md`: Verification strategy.
 
 ## Current State (Update This!)
-**Last Updated:** November 8, 2026
+**Last Updated:** November 9, 2026
 **Working On:** Phase 2 — Core Features
-**Recently Completed:** Slice 5 — anonymous auth + `trips` table (RLS) + Edge persist; My Trips / trip screen load from Postgres
+**Recently Completed:** Slice 5 — anonymous auth + `trips` table (RLS) + Edge persist; My Trips / trip screen load from Postgres; post-generate redirects to Trips tab + trip detail and remounts Plan wizard to defaults
 **Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending
 
 ## Roadmap

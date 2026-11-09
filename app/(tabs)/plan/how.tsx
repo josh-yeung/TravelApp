@@ -44,6 +44,7 @@ import {
   generateTrip,
 } from "@/lib/generate-trip";
 import { saveGeneratedTrip } from "@/lib/generated-trips";
+import { bumpPlanSession } from "@/lib/plan-session";
 import type { GenerateTripRequest } from "@/types/trip";
 
 const ICON_GPS =
@@ -194,6 +195,13 @@ export default function PlanHowScreen() {
         dayCount: Object.keys(result.geo.days).length,
       });
       saveGeneratedTrip(result);
+      // Pop Plan stack to Where before remount — key alone can leave the
+      // tab parked on /plan/how in Expo Router's navigation state.
+      if (router.canDismiss()) {
+        router.dismissAll();
+      }
+      bumpPlanSession();
+      router.replace("/my-trip");
       router.push({
         pathname: "/trip/[id]",
         params: { id: result.trip.id },
