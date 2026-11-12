@@ -3,16 +3,22 @@
 1. **Auth** — caller must send a user JWT (anonymous session from the app).
 2. **Gemini** (`gemini-2.5-flash-lite`) drafts a short itinerary.
 3. **Geoapify** geocodes `name, city` (address retry only if needed), name cross-check, concurrency 3.
-4. **Postgres** — inserts into `trips` under `auth.uid()` (RLS).
-5. Returns `{ trip, geo, meta }`.
+4. **Title** — set from wizard `destinations` joined with ` & ` (not Gemini taglines).
+5. **Unsplash** — Search API for trip cover (`"{destinations} travel landmark"`) and each verified POI (`"{name} {city}"`); hotlinked URLs stored on `trip.image` / spot `image`.
+6. **Postgres** — inserts into `trips` under `auth.uid()` (RLS).
+7. Returns `{ trip, geo, meta }`.
 
-**MVP caps (avoid IDLE_TIMEOUT / WORKER_RESOURCE_LIMIT):** max **3 days**, **2 spots/day**, **6 stops** total. Longer requests are clamped.
+**MVP caps (avoid IDLE_TIMEOUT / WORKER_RESOURCE_LIMIT):** max **3 days**, **2 spots/day**, **6 stops** total. Longer requests are clamped. Unsplash adds ~1 + N searches (N ≤ 6) with concurrency 3.
 
 ## Secrets
 
 ```bash
-npx supabase secrets set GEMINI_API_KEY=your-key GEOAPIFY_API_KEY=your-key
+npx supabase secrets set GEMINI_API_KEY=your-key GEOAPIFY_API_KEY=your-key UNSPLASH_ACCESS_KEY=your-key
 ```
+
+1. Create a free app at [Unsplash Developers](https://unsplash.com/developers) → copy the **Access Key** (Demo: 50 requests/hour; apply for Production for 1,000/hour).
+2. Set the three secrets above (never `EXPO_PUBLIC_*`).
+3. Redeploy the function.
 
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` are provided automatically on hosted Edge Functions.
 
@@ -30,3 +36,5 @@ npx supabase functions deploy generate-trip
 ## Test (requires a real user JWT, not only the anon key)
 
 Use the app Plan CTA, or sign in anonymously then pass that access token as `Authorization: Bearer <access_token>`.
+
+After generate: My Trips title should be the destination name(s); cover + spot cards should show distinct Unsplash photos (not the generic travel placeholder).

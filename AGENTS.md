@@ -30,10 +30,10 @@
 - `agent_docs/testing.md`: Verification strategy.
 
 ## Current State (Update This!)
-**Last Updated:** November 9, 2026
+**Last Updated:** November 11, 2026
 **Working On:** Phase 2 — Core Features
-**Recently Completed:** Slice 5 — anonymous auth + `trips` table (RLS) + Edge persist; My Trips / trip screen load from Postgres; post-generate redirects to Trips tab + trip detail and remounts Plan wizard to defaults
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending
+**Recently Completed:** Destination titles from wizard (`Paris` / `Paris & Rome`) + Unsplash Search for trip cover and each verified POI in `generate-trip` (requires `UNSPLASH_ACCESS_KEY` Edge secret)
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; set Unsplash secret + redeploy before new generates show city/POI photos
 
 ## Roadmap
 ### Phase 1: Foundation
@@ -53,7 +53,7 @@
 - [x] Saved Places / Bookmarks screen (mock collections + spots; in-memory remove; persistence later)
 
 ## What NOT To Do
-- Do NOT expose Google, Gemini, or Geoapify API keys in the mobile frontend (use Supabase Edge Functions). Mapbox **public** (`pk.…`) token is OK in the client for map tiles.
+- Do NOT expose Google, Gemini, Geoapify, or Unsplash API keys in the mobile frontend (use Supabase Edge Functions). Mapbox **public** (`pk.…`) token is OK in the client for map tiles.
 - Do NOT use MapLibre — maps are Mapbox only (`@rnmapbox/maps`); the two native SDKs conflict on Android.
 - Do NOT use Google Places in MVP (Brain 2 is Geoapify).
 - Do NOT add features not listed in the MVP scope (e.g., social collaboration).

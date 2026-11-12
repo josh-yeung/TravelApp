@@ -8,7 +8,7 @@ import type {
   TripSpot,
 } from "./types.ts";
 
-const PLACEHOLDER_IMAGE =
+export const PLACEHOLDER_IMAGE =
   "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&h=400&fit=crop";
 
 function addDaysIso(startDate: string, dayOffset: number): string {
@@ -59,22 +59,43 @@ function transitLabelForIndex(
   return index === 0 ? "Start" : labels[id] ?? "Walk 10 min";
 }
 
+/** Stable key to look up a verified stop's Unsplash URL. */
+export function stopImageKey(stop: GeminiDraftStop, index: number): string {
+  return `${stop.day}:${index}:${stop.name.trim().toLowerCase()}`;
+}
+
 export function assembleResponse(args: {
   draft: GeminiDraftItinerary;
   verified: Array<{ stop: GeminiDraftStop; hit: GeoapifyHit }>;
   center: LngLat;
   transitIds: string[];
+  /** Destination-based display title (not Gemini tagline). */
+  title: string;
+  coverImage: string | null;
+  /** Map of stopImageKey → Unsplash URL */
+  spotImages: Record<string, string>;
 }): GenerateTripResponse {
-  const { draft, verified, center, transitIds } = args;
+  const {
+    draft,
+    verified,
+    center,
+    transitIds,
+    title,
+    coverImage,
+    spotImages,
+  } = args;
   const tripId = crypto.randomUUID();
 
-  const byDay = new Map<number, Array<{ stop: GeminiDraftStop; hit: GeoapifyHit }>>();
-  for (const item of verified) {
+  const byDay = new Map<
+    number,
+    Array<{ stop: GeminiDraftStop; hit: GeoapifyHit; verifiedIndex: number }>
+  >();
+  verified.forEach((item, verifiedIndex) => {
     const day = Math.max(1, Math.floor(item.stop.day));
     const list = byDay.get(day) ?? [];
-    list.push(item);
+    list.push({ ...item, verifiedIndex });
     byDay.set(day, list);
-  }
+  });
 
   const days: Record<string, TripDayItinerary> = {};
   const sortedDays = [...byDay.keys()].sort((a, b) => a - b);
@@ -82,17 +103,21 @@ export function assembleResponse(args: {
   for (const dayNum of sortedDays) {
     const items = byDay.get(dayNum) ?? [];
     const date = addDaysIso(draft.startDate, dayNum - 1);
-    const spots: TripSpot[] = items.map((item, index) => ({
-      id: `${slugId(item.stop.name) || "spot"}-${dayNum}-${index}`,
-      name: item.stop.name,
-      category: item.stop.category || "Attraction",
-      image: PLACEHOLDER_IMAGE,
-      coordinates: item.hit.coordinates,
-      transitLabel: transitLabelForIndex(index, transitIds),
-      address: item.hit.formatted,
-      geoapifyPlaceId: item.hit.placeId || undefined,
-      verifiedName: item.hit.name || undefined,
-    }));
+    const spots: TripSpot[] = items.map((item, index) => {
+      const key = stopImageKey(item.stop, item.verifiedIndex);
+      const image = spotImages[key] || PLACEHOLDER_IMAGE;
+      return {
+        id: `${slugId(item.stop.name) || "spot"}-${dayNum}-${index}`,
+        name: item.stop.name,
+        category: item.stop.category || "Attraction",
+        image,
+        coordinates: item.hit.coordinates,
+        transitLabel: transitLabelForIndex(index, transitIds),
+        address: item.hit.formatted,
+        geoapifyPlaceId: item.hit.placeId || undefined,
+        verifiedName: item.hit.name || undefined,
+      };
+    });
 
     days[date] = {
       date,
@@ -102,14 +127,17 @@ export function assembleResponse(args: {
     };
   }
 
+  const displayTitle =
+    title.trim() || draft.destinationLabel.trim() || "Trip";
+
   return {
     trip: {
       id: tripId,
-      title: draft.title || draft.destinationLabel,
+      title: displayTitle,
       dateRange: formatDateRange(draft.startDate, draft.endDate),
       startDate: draft.startDate,
       endDate: draft.endDate,
-      image: PLACEHOLDER_IMAGE,
+      image: coverImage || PLACEHOLDER_IMAGE,
       center,
     },
     geo: {

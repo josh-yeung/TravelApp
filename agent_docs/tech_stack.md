@@ -7,6 +7,7 @@
 - **Backend / Database:** Supabase (PostgreSQL, anonymous Auth, Edge Functions, RLS on `trips`)
 - **AI / Logic:** Gemini `2.5-flash-lite` via `supabase/functions/generate-trip` (capped 3 days × 2 spots for Edge limits)
 - **Place validation (Brain 2):** Geoapify Geocoding + name cross-check in the same Edge Function; no Google Places
+- **Images:** Unsplash Search API in `generate-trip` for trip cover + each verified POI (`UNSPLASH_ACCESS_KEY` Edge secret only)
 - **Maps:** Mapbox only via `@rnmapbox/maps` (trip day Streets + profile world choropleth). Custom Expo dev client required (not Expo Go). **Not using MapLibre.**
 
 ## Project Structure
@@ -22,7 +23,7 @@ package.json          (Dependencies)
 
 ## Architectural Sovereignty
 - **Frontend Responsibility:** The mobile app handles UI rendering, state management, and capturing user input. It does NOT hold secret API keys.
-- **Backend Responsibility:** Supabase Edge Functions handle the heavy lifting. They receive constraints from the app (with the anonymous user JWT), call Gemini to generate the itinerary, call Geoapify to validate places, persist the trip under `auth.uid()`, and return the sanitized data to the app. Mapbox public token is used only for map tiles in the client.
+- **Backend Responsibility:** Supabase Edge Functions handle the heavy lifting. They receive constraints from the app (with the anonymous user JWT), call Gemini to generate the itinerary, call Geoapify to validate places, fetch Unsplash photos for the cover and POIs, persist the trip under `auth.uid()`, and return the sanitized data to the app. Mapbox public token is used only for map tiles in the client.
 
 ## Error Handling Pattern
 - Use standard `try/catch` blocks for asynchronous API calls.

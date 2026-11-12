@@ -2,15 +2,21 @@
  * generate-trip — slim Two-Brain itinerary builder (Edge-friendly)
  *
  * Caps: max 3 days × 2 spots, lighter Gemini, Geoapify with concurrency 3.
+ * Titles from wizard destinations; cover + POI photos via Unsplash Search.
  */
 import "@supabase/functions-js/edge-runtime.d.ts";
 
-import { assembleResponse } from "./assemble.ts";
+import { assembleResponse, stopImageKey } from "./assemble.ts";
 import { CORS_HEADERS, jsonResponse } from "./cors.ts";
 import { generateDraftItinerary } from "./gemini.ts";
 import { geocodeCityCenter, resolveStop } from "./geoapify.ts";
 import { GEOCODE_CONCURRENCY, mapPool } from "./limits.ts";
 import { persistGeneratedTrip } from "./persist.ts";
+import {
+  coverSearchQuery,
+  destinationTitle,
+  searchPhoto,
+} from "./unsplash.ts";
 import { parseGenerateTripRequest } from "./validate.ts";
 import type { GeminiDraftStop, GeoapifyHit } from "./types.ts";
 
@@ -30,11 +36,12 @@ Deno.serve(async (req) => {
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY");
-  if (!geminiKey || !geoapifyKey) {
+  const unsplashKey = Deno.env.get("UNSPLASH_ACCESS_KEY");
+  if (!geminiKey || !geoapifyKey || !unsplashKey) {
     return jsonResponse(
       {
         error:
-          "Missing GEMINI_API_KEY or GEOAPIFY_API_KEY. Set them with: supabase secrets set GEMINI_API_KEY=... GEOAPIFY_API_KEY=...",
+          "Missing GEMINI_API_KEY, GEOAPIFY_API_KEY, or UNSPLASH_ACCESS_KEY. Set them with: supabase secrets set GEMINI_API_KEY=... GEOAPIFY_API_KEY=... UNSPLASH_ACCESS_KEY=...",
       },
       500
     );
@@ -46,7 +53,9 @@ Deno.serve(async (req) => {
 
     const draft = await generateDraftItinerary(geminiKey, request);
     const cityLabel =
-      draft.destinationLabel.trim() || request.destinations[0] || "city";
+      request.destinations[0]?.trim() ||
+      draft.destinationLabel.trim() ||
+      "city";
 
     const center = await geocodeCityCenter(geoapifyKey, cityLabel);
 
@@ -94,11 +103,39 @@ Deno.serve(async (req) => {
       );
     }
 
+    const title = destinationTitle(request.destinations);
+
+    const coverImage = await searchPhoto(
+      unsplashKey,
+      coverSearchQuery(request.destinations),
+      "regular"
+    );
+
+    const spotImageEntries = await mapPool(
+      verified,
+      GEOCODE_CONCURRENCY,
+      async (item, index) => {
+        const query = `${item.stop.name} ${cityLabel}`;
+        const url = await searchPhoto(unsplashKey, query, "small");
+        return { key: stopImageKey(item.stop, index), url };
+      }
+    );
+
+    const spotImages: Record<string, string> = {};
+    for (const entry of spotImageEntries) {
+      if (entry.url) {
+        spotImages[entry.key] = entry.url;
+      }
+    }
+
     const payload = assembleResponse({
       draft,
       verified,
       center,
       transitIds: request.transitIds,
+      title,
+      coverImage,
+      spotImages,
     });
 
     await persistGeneratedTrip(authHeader, payload);
@@ -110,7 +147,7 @@ Deno.serve(async (req) => {
         verifiedStopCount: verified.length,
         dropped,
         caps: { maxDays: 3, maxSpotsPerDay: 2, geocodeConcurrency: 3 },
-        attribution: "Powered by Geoapify",
+        attribution: "Powered by Geoapify · Photos via Unsplash",
       },
     });
   } catch (error) {
