@@ -57,6 +57,8 @@ export interface GeminiDraftStop {
   category: string;
   day: number;
   approxTime?: string;
+  /** City this stop belongs to (set during multi-city assembly). */
+  city?: string;
 }
 
 export interface GeminiDraftItinerary {

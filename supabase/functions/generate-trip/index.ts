@@ -1,7 +1,8 @@
 /**
- * generate-trip — slim Two-Brain itinerary builder (Edge-friendly)
+ * generate-trip — Two-Brain itinerary builder (Edge-friendly)
  *
- * Caps: max 3 days × 2 spots, lighter Gemini, Geoapify with concurrency 3.
+ * Caps: max 6 days × 2 spots, lighter Gemini, Geoapify with concurrency 3.
+ * Multi-city: region expand → geo-order → even day split → per-city Brain 1/2.
  * Titles from wizard destinations; cover + POI photos via Unsplash Search.
  */
 import "@supabase/functions-js/edge-runtime.d.ts";
@@ -10,7 +11,12 @@ import { assembleResponse, stopImageKey } from "./assemble.ts";
 import { CORS_HEADERS, jsonResponse } from "./cors.ts";
 import { generateDraftItinerary } from "./gemini.ts";
 import { geocodeCityCenter, resolveStop } from "./geoapify.ts";
-import { GEOCODE_CONCURRENCY, mapPool } from "./limits.ts";
+import {
+  GEOCODE_CONCURRENCY,
+  MAX_SPOTS_PER_DAY,
+  MAX_TRIP_DAYS,
+  mapPool,
+} from "./limits.ts";
 import { persistGeneratedTrip } from "./persist.ts";
 import {
   coverSearchQuery,
@@ -18,7 +24,7 @@ import {
   searchPhoto,
 } from "./unsplash.ts";
 import { parseGenerateTripRequest } from "./validate.ts";
-import type { GeminiDraftStop, GeoapifyHit } from "./types.ts";
+import type { GeminiDraftStop, GeoapifyHit, LngLat } from "./types.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -51,18 +57,19 @@ Deno.serve(async (req) => {
     const body: unknown = await req.json();
     const request = parseGenerateTripRequest(body);
 
-    const draft = await generateDraftItinerary(geminiKey, request);
-    const cityLabel =
-      request.destinations[0]?.trim() ||
+    const { draft, cities } = await generateDraftItinerary(geminiKey, request);
+    const primaryCity =
+      cities[0]?.trim() ||
       draft.destinationLabel.trim() ||
       "city";
 
-    const center = await geocodeCityCenter(geoapifyKey, cityLabel);
+    const center: LngLat = await geocodeCityCenter(geoapifyKey, primaryCity);
 
     const outcomes = await mapPool(
       draft.stops,
       GEOCODE_CONCURRENCY,
       async (stop) => {
+        const cityLabel = stop.city?.trim() || primaryCity;
         try {
           const hit = await resolveStop(
             geoapifyKey,
@@ -70,15 +77,16 @@ Deno.serve(async (req) => {
             stop.address,
             cityLabel
           );
-          return { stop, hit } as {
+          return { stop, hit, cityLabel } as {
             stop: GeminiDraftStop;
             hit: GeoapifyHit | null;
+            cityLabel: string;
           };
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "unknown geocode error";
           console.error(`Geoapify failed for "${stop.name}":`, message);
-          return { stop, hit: null };
+          return { stop, hit: null, cityLabel };
         }
       }
     );
@@ -89,7 +97,11 @@ Deno.serve(async (req) => {
       if (outcome.hit) {
         verified.push({ stop: outcome.stop, hit: outcome.hit });
       } else {
-        dropped.push(outcome.stop.name);
+        dropped.push(
+          outcome.stop.city
+            ? `${outcome.stop.name} (${outcome.stop.city})`
+            : outcome.stop.name
+        );
       }
     }
 
@@ -98,6 +110,7 @@ Deno.serve(async (req) => {
         {
           error: "No stops could be verified with Geoapify",
           dropped,
+          cities,
         },
         422
       );
@@ -115,6 +128,7 @@ Deno.serve(async (req) => {
       verified,
       GEOCODE_CONCURRENCY,
       async (item, index) => {
+        const cityLabel = item.stop.city?.trim() || primaryCity;
         const query = `${item.stop.name} ${cityLabel}`;
         const url = await searchPhoto(unsplashKey, query, "small");
         return { key: stopImageKey(item.stop, index), url };
@@ -146,7 +160,12 @@ Deno.serve(async (req) => {
         draftStopCount: draft.stops.length,
         verifiedStopCount: verified.length,
         dropped,
-        caps: { maxDays: 3, maxSpotsPerDay: 2, geocodeConcurrency: 3 },
+        cities,
+        caps: {
+          maxDays: MAX_TRIP_DAYS,
+          maxSpotsPerDay: MAX_SPOTS_PER_DAY,
+          geocodeConcurrency: GEOCODE_CONCURRENCY,
+        },
         attribution: "Powered by Geoapify · Photos via Unsplash",
       },
     });

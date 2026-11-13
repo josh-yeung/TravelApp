@@ -64,10 +64,7 @@ export function parseGenerateTripRequest(body: unknown): GenerateTripRequest {
   );
 
   return {
-    destinations: raw.destinations
-      .map((d) => d.trim())
-      .filter(Boolean)
-      .slice(0, 2),
+    destinations: raw.destinations.map((d) => d.trim()).filter(Boolean),
     startDate: raw.startDate,
     endDate: clamped.endDate,
     cuisines: isStringArray(raw.cuisines) ? raw.cuisines.slice(0, 5) : undefined,

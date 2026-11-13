@@ -5,7 +5,7 @@
 - **Styling:** NativeWind (Tailwind CSS for React Native)
 - **Language:** TypeScript
 - **Backend / Database:** Supabase (PostgreSQL, anonymous Auth, Edge Functions, RLS on `trips`)
-- **AI / Logic:** Gemini `2.5-flash-lite` via `supabase/functions/generate-trip` (capped 3 days × 2 spots for Edge limits)
+- **AI / Logic:** Gemini via `supabase/functions/generate-trip` (capped 6 days × 2 spots; multi-city: region expand → geo-order → even day split → per-city Gemini + Geoapify)
 - **Place validation (Brain 2):** Geoapify Geocoding + name cross-check in the same Edge Function; no Google Places
 - **Images:** Unsplash Search API in `generate-trip` for trip cover + each verified POI (`UNSPLASH_ACCESS_KEY` Edge secret only)
 - **Maps:** Mapbox only via `@rnmapbox/maps` (trip day Streets + profile world choropleth). Custom Expo dev client required (not Expo Go). **Not using MapLibre.**

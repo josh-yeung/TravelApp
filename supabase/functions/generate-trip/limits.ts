@@ -1,8 +1,10 @@
 /** MVP caps so the Edge Function stays under Supabase idle/memory limits. */
 
-export const MAX_TRIP_DAYS = 3;
+export const MAX_TRIP_DAYS = 6;
 export const MAX_SPOTS_PER_DAY = 2;
-export const MAX_TOTAL_STOPS = MAX_TRIP_DAYS * MAX_SPOTS_PER_DAY; // 6
+export const MAX_TOTAL_STOPS = MAX_TRIP_DAYS * MAX_SPOTS_PER_DAY; // 12
+/** Hard cap on cities planned from one region expansion. */
+export const MAX_REGION_CITIES = 4;
 export const GEOCODE_CONCURRENCY = 3;
 
 export function countInclusiveDays(startDate: string, endDate: string): number {
