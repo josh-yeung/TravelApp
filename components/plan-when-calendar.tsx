@@ -95,23 +95,13 @@ function MonthBlock({
               return (
                 <Pressable
                   key={cell.isoDate}
+                  className="h-12 flex-1 items-center justify-center"
                   onPress={() => onSelectDate(cell.isoDate)}
-                  style={{
-                    flex: 1,
-                    height: 48,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
                 >
                   <View
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 20,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: selected ? "#536600" : "transparent",
-                    }}
+                    className={`h-12 w-12 items-center justify-center overflow-hidden rounded-full ${
+                      selected ? "bg-olive" : ""
+                    }`}
                   >
                     <Text
                       className={`text-base text-center leading-6 font-poppins-semibold ${

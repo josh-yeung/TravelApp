@@ -34,16 +34,40 @@ export default function PlanWhenScreen() {
   const [rangeEnd, setRangeEnd] = useState("");
 
   const rangeComplete = rangeStart.length > 0 && rangeEnd.length > 0;
+  /** One selected day is enough for a day trip; end defaults to start. */
+  const canContinue = rangeStart.length > 0;
+  const effectiveEnd = rangeEnd.length > 0 ? rangeEnd : rangeStart;
 
+  /**
+   * Travel-style range pick: first tap = start, second = end.
+   * Tapping before start while awaiting end only moves the start.
+   * With a complete range: tap inside shrinks end; tap after extends end; else starts over.
+   * A lone start can continue as a single-day trip (or retap to clear).
+   */
   const handleSelectDate = (isoDate: string) => {
-    if (!rangeStart || (rangeStart && rangeEnd)) {
+    if (rangeComplete && isoDate > rangeStart && isoDate < rangeEnd) {
+      setRangeEnd(isoDate);
+      return;
+    }
+
+    if (rangeComplete && isoDate > rangeEnd) {
+      setRangeEnd(isoDate);
+      return;
+    }
+
+    if (!rangeStart || rangeComplete) {
       setRangeStart(isoDate);
       setRangeEnd("");
       return;
     }
 
+    if (isoDate === rangeStart) {
+      setRangeStart("");
+      setRangeEnd("");
+      return;
+    }
+
     if (isoDate < rangeStart) {
-      setRangeEnd(rangeStart);
       setRangeStart(isoDate);
       return;
     }
@@ -64,7 +88,7 @@ export default function PlanWhenScreen() {
           className="flex-1"
           contentContainerStyle={{
             paddingHorizontal: 20,
-            paddingBottom: insets.bottom + (rangeComplete ? 160 : 100),
+            paddingBottom: insets.bottom + (canContinue ? 160 : 100),
             gap: 24,
             paddingTop: 8,
           }}
@@ -82,7 +106,7 @@ export default function PlanWhenScreen() {
           />
         </ScrollView>
 
-        {rangeComplete ? (
+        {canContinue ? (
           <LinearGradient
             colors={[
               "rgba(247,250,251,0)",
@@ -119,14 +143,14 @@ export default function PlanWhenScreen() {
                       destinations:
                         typeof destinations === "string" ? destinations : "",
                       startDate: rangeStart,
-                      endDate: rangeEnd,
+                      endDate: effectiveEnd,
                     },
                   });
                 });
               }}
             >
               <Text className="text-sm font-poppins-semibold text-white tracking-[0.7px] leading-5">
-                {formatPlanDateRange(rangeStart, rangeEnd)}
+                {formatPlanDateRange(rangeStart, effectiveEnd)}
               </Text>
               <View className="pl-2">
                 <Image

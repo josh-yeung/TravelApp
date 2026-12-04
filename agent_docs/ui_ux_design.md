@@ -49,7 +49,7 @@
 
 ### 1c. Plan — When? (`(tabs)/plan/when.tsx`)
 - Nested under Plan tab (floating tab dock stays visible). Progress: WHEN olive; circular **back** returns to Where.
-- Large **When?** title + vertical month calendars (April 2026 + 11 months). Tap to set range (start → end; third tap resets).
+- Large **When?** title + vertical month calendars (April 2026 + 11 months). Tap start → end; earlier tap while awaiting end moves start; third tap resets.
 - Selected days: olive filled circles + white numerals.
 - Floating olive CTA when range complete: **“April 2 – April 9 →”** style label → navigates to What (`/plan/what`) with destinations + date range.
 

@@ -119,9 +119,12 @@ export function formatTripDateRange(startIso: string, endIso: string): string {
   return `${MONTH_NAMES[start.getMonth()]} ${start.getDate()}, ${start.getFullYear()} - ${MONTH_NAMES[end.getMonth()]} ${end.getDate()}, ${end.getFullYear()}`;
 }
 
-/** e.g. "April 2 – April 9" (Plan When CTA). */
+/** e.g. "April 2 – April 9" or "April 2" for a single-day trip (Plan When CTA). */
 export function formatPlanDateRange(startIso: string, endIso: string): string {
   const start = parseIsoDate(startIso);
+  if (startIso === endIso) {
+    return `${MONTH_NAMES[start.getMonth()]} ${start.getDate()}`;
+  }
   const end = parseIsoDate(endIso);
   return `${MONTH_NAMES[start.getMonth()]} ${start.getDate()} – ${MONTH_NAMES[end.getMonth()]} ${end.getDate()}`;
 }
