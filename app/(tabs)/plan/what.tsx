@@ -19,6 +19,7 @@ import {
   DEFAULT_SELECTED_CUISINE_IDS,
   DEFAULT_SELECTED_DINING_STYLE_IDS,
 } from "@/constants/plan-restaurant-filters";
+import { useNavigationLock } from "@/hooks/use-navigation-lock";
 
 const ICON_BOOKMARK =
   require("../../../assets/images/plan/what/bookmark.svg") as ImageSourcePropType;
@@ -34,6 +35,7 @@ function toggleId(ids: string[], id: string): string[] {
 export default function PlanWhatScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { runOnce } = useNavigationLock();
   const { destinations, startDate, endDate } = useLocalSearchParams<{
     destinations?: string;
     startDate?: string;
@@ -88,14 +90,16 @@ export default function PlanWhatScreen() {
               elevation: 2,
             }}
             onPress={() => {
-              router.push({
-                pathname: "/plan/what-saved",
-                params: {
-                  destinations:
-                    typeof destinations === "string" ? destinations : "",
-                  startDate: typeof startDate === "string" ? startDate : "",
-                  endDate: typeof endDate === "string" ? endDate : "",
-                },
+              runOnce(() => {
+                router.push({
+                  pathname: "/plan/what-saved",
+                  params: {
+                    destinations:
+                      typeof destinations === "string" ? destinations : "",
+                    startDate: typeof startDate === "string" ? startDate : "",
+                    endDate: typeof endDate === "string" ? endDate : "",
+                  },
+                });
               });
             }}
           >
@@ -176,17 +180,19 @@ export default function PlanWhatScreen() {
               elevation: 4,
             }}
             onPress={() => {
-              router.push({
-                pathname: "/plan/how",
-                params: {
-                  destinations:
-                    typeof destinations === "string" ? destinations : "",
-                  startDate: typeof startDate === "string" ? startDate : "",
-                  endDate: typeof endDate === "string" ? endDate : "",
-                  cuisines: selectedCuisineIds.join(","),
-                  diningStyles: selectedDiningStyleIds.join(","),
-                  mode: showNextCta ? "next" : "surprise",
-                },
+              runOnce(() => {
+                router.push({
+                  pathname: "/plan/how",
+                  params: {
+                    destinations:
+                      typeof destinations === "string" ? destinations : "",
+                    startDate: typeof startDate === "string" ? startDate : "",
+                    endDate: typeof endDate === "string" ? endDate : "",
+                    cuisines: selectedCuisineIds.join(","),
+                    diningStyles: selectedDiningStyleIds.join(","),
+                    mode: showNextCta ? "next" : "surprise",
+                  },
+                });
               });
             }}
           >

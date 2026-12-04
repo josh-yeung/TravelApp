@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PlanProgressHeader } from "@/components/plan-progress-header";
 import { PlanWhenCalendar } from "@/components/plan-when-calendar";
+import { useNavigationLock } from "@/hooks/use-navigation-lock";
 import { formatPlanDateRange, monthsFrom } from "@/lib/calendar";
 
 const ICON_NEXT =
@@ -24,6 +25,7 @@ const PLAN_MONTHS = monthsFrom(2026, 3, 12);
 export default function PlanWhenScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { runOnce } = useNavigationLock();
   const { destinations } = useLocalSearchParams<{
     destinations?: string;
   }>();
@@ -110,14 +112,16 @@ export default function PlanWhenScreen() {
                 elevation: 4,
               }}
               onPress={() => {
-                router.push({
-                  pathname: "/plan/what",
-                  params: {
-                    destinations:
-                      typeof destinations === "string" ? destinations : "",
-                    startDate: rangeStart,
-                    endDate: rangeEnd,
-                  },
+                runOnce(() => {
+                  router.push({
+                    pathname: "/plan/what",
+                    params: {
+                      destinations:
+                        typeof destinations === "string" ? destinations : "",
+                      startDate: rangeStart,
+                      endDate: rangeEnd,
+                    },
+                  });
                 });
               }}
             >

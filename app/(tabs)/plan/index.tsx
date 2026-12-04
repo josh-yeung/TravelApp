@@ -19,6 +19,7 @@ import {
   SAVED_DESTINATIONS,
   filterDestinations,
 } from "@/constants/plan-destinations";
+import { useNavigationLock } from "@/hooks/use-navigation-lock";
 
 const ICON_SEARCH =
   require("../../../assets/images/plan/search.svg") as ImageSourcePropType;
@@ -28,6 +29,7 @@ const ICON_NEXT =
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { runOnce } = useNavigationLock();
   const [listPage, setListPage] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -131,9 +133,11 @@ export default function PlanScreen() {
                 elevation: 4,
               }}
               onPress={() => {
-                router.push({
-                  pathname: "/plan/when",
-                  params: { destinations: selectedIds.join(",") },
+                runOnce(() => {
+                  router.push({
+                    pathname: "/plan/when",
+                    params: { destinations: selectedIds.join(",") },
+                  });
                 });
               }}
             >
