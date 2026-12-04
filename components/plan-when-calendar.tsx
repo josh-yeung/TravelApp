@@ -14,6 +14,8 @@ interface PlanWhenCalendarProps {
   rangeStart: string;
   /** Inclusive range end (ISO). Empty string if unset. */
   rangeEnd: string;
+  /** Inclusive minimum selectable date (ISO). Empty string means no lower bound. */
+  minDate?: string;
   onSelectDate: (isoDate: string) => void;
 }
 
@@ -43,11 +45,13 @@ function MonthBlock({
   month,
   rangeStart,
   rangeEnd,
+  minDate,
   onSelectDate,
 }: {
   month: CalendarMonth;
   rangeStart: string;
   rangeEnd: string;
+  minDate?: string;
   onSelectDate: (isoDate: string) => void;
 }) {
   const weeks = chunkWeeks(month.days);
@@ -91,12 +95,18 @@ function MonthBlock({
               }
 
               const selected = isSelected(cell.isoDate, rangeStart, rangeEnd);
+              const disabled = Boolean(minDate) && cell.isoDate < minDate;
 
               return (
                 <Pressable
                   key={cell.isoDate}
                   className="h-12 flex-1 items-center justify-center"
-                  onPress={() => onSelectDate(cell.isoDate)}
+                  onPress={() => {
+                    if (!disabled) {
+                      onSelectDate(cell.isoDate);
+                    }
+                  }}
+                  disabled={disabled}
                 >
                   <View
                     className={`h-12 w-12 items-center justify-center overflow-hidden rounded-full ${
@@ -105,7 +115,11 @@ function MonthBlock({
                   >
                     <Text
                       className={`text-base text-center leading-6 font-poppins-semibold ${
-                        selected ? "text-white" : "text-[#444932]"
+                        selected
+                          ? "text-white"
+                          : disabled
+                            ? "text-[#C4C9B3]"
+                            : "text-[#444932]"
                       }`}
                     >
                       {cell.day}
@@ -128,6 +142,7 @@ export function PlanWhenCalendar({
   months,
   rangeStart,
   rangeEnd,
+  minDate,
   onSelectDate,
 }: PlanWhenCalendarProps) {
   return (
@@ -138,6 +153,7 @@ export function PlanWhenCalendar({
           month={month}
           rangeStart={rangeStart}
           rangeEnd={rangeEnd}
+          minDate={minDate}
           onSelectDate={onSelectDate}
         />
       ))}

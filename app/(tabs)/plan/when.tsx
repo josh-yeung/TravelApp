@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -14,13 +14,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlanProgressHeader } from "@/components/plan-progress-header";
 import { PlanWhenCalendar } from "@/components/plan-when-calendar";
 import { useNavigationLock } from "@/hooks/use-navigation-lock";
-import { formatPlanDateRange, monthsFrom } from "@/lib/calendar";
+import { formatPlanDateRange, monthsFrom, toIsoDate } from "@/lib/calendar";
 
 const ICON_NEXT =
   require("../../../assets/images/plan/next-arrow.svg") as ImageSourcePropType;
-
-/** Figma mock starts at April 2026; show 12 months. */
-const PLAN_MONTHS = monthsFrom(2026, 3, 12);
 
 export default function PlanWhenScreen() {
   const insets = useSafeAreaInsets();
@@ -29,6 +26,11 @@ export default function PlanWhenScreen() {
   const { destinations } = useLocalSearchParams<{
     destinations?: string;
   }>();
+  const todayIso = toIsoDate(new Date());
+  const planMonths = useMemo(() => {
+    const now = new Date();
+    return monthsFrom(now.getFullYear(), now.getMonth(), 24);
+  }, []);
 
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
@@ -99,9 +101,10 @@ export default function PlanWhenScreen() {
           </Text>
 
           <PlanWhenCalendar
-            months={PLAN_MONTHS}
+            months={planMonths}
             rangeStart={rangeStart}
             rangeEnd={rangeEnd}
+            minDate={todayIso}
             onSelectDate={handleSelectDate}
           />
         </ScrollView>
