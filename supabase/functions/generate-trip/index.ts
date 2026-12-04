@@ -3,7 +3,7 @@
  *
  * Caps: max 6 days × 2 spots, lighter Gemini, Geoapify with concurrency 3.
  * Multi-city: region expand → geo-order → even day split → per-city Brain 1/2.
- * Titles from wizard destinations; cover + POI photos via Unsplash Search.
+ * Titles from wizard destinations; cover + POI photos via Unsplash cascade.
  */
 import "@supabase/functions-js/edge-runtime.d.ts";
 
@@ -22,6 +22,7 @@ import {
   coverSearchQuery,
   destinationTitle,
   searchPhoto,
+  searchPhotoCascade,
 } from "./unsplash.ts";
 import { parseGenerateTripRequest } from "./validate.ts";
 import type { GeminiDraftStop, GeoapifyHit, LngLat } from "./types.ts";
@@ -146,17 +147,22 @@ Deno.serve(async (req) => {
       GEOCODE_CONCURRENCY,
       async (item, index) => {
         const cityLabel = item.stop.city?.trim() || primaryCity;
-        const query = `${item.stop.name} ${cityLabel}`;
-        const url = await searchPhoto(unsplashKey, query, "small");
-        return { key: stopImageKey(item.stop, index), url };
+        const result = await searchPhotoCascade(unsplashKey, {
+          name: item.stop.name,
+          city: cityLabel,
+          category: item.stop.category,
+          size: "small",
+        });
+        console.log(
+          `Unsplash POI "${item.stop.name}" (${cityLabel}): tier=${result.tier}`
+        );
+        return { key: stopImageKey(item.stop, index), url: result.url };
       }
     );
 
     const spotImages: Record<string, string> = {};
     for (const entry of spotImageEntries) {
-      if (entry.url) {
-        spotImages[entry.key] = entry.url;
-      }
+      spotImages[entry.key] = entry.url;
     }
 
     const payload = assembleResponse({

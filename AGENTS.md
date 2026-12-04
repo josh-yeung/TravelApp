@@ -30,10 +30,10 @@
 - `agent_docs/testing.md`: Verification strategy.
 
 ## Current State (Update This!)
-**Last Updated:** November 12, 2026
+**Last Updated:** December 3, 2026
 **Working On:** Phase 2 — Core Features
-**Recently Completed:** Cuisine prefs clarified as food-in-city (not destination country); Geoapify rejects stops >80km from city center; multi-city + hardened Gemini stop parsing
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after these Edge Function changes
+**Recently Completed:** Unsplash POI photo cascade (exact → city+category → curated category fallbacks for Attraction/Museum/Park/Restaurant/Cafe/Bar/Mall/Market/Beach); extended Gemini category allow-list; cuisine prefs as food-in-city; Geoapify >80km reject; multi-city + hardened Gemini stop parsing
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after Unsplash cascade changes
 
 ## Roadmap
 ### Phase 1: Foundation

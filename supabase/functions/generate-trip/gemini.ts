@@ -416,7 +416,7 @@ Food preferences (restaurants/cafes ONLY — cuisine is food style in this city,
 Schema:
 {"destinationLabel":"string","stops":[{"name":"string","address":"string|null","category":"string","day":1,"approxTime":"10:00"}]}
 
-Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Cafe|Museum|Park|Restaurant.`;
+Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Landmark|Cafe|Museum|Park|Restaurant|Bar|Mall|Market|Beach (pick the closest match).`;
 }
 
 async function generateCitySegmentStops(

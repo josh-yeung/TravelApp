@@ -1,3 +1,7 @@
+import {
+  categoryFallbackImage,
+  PLACEHOLDER_IMAGE,
+} from "./unsplash.ts";
 import type {
   GeminiDraftItinerary,
   GeminiDraftStop,
@@ -8,8 +12,7 @@ import type {
   TripSpot,
 } from "./types.ts";
 
-export const PLACEHOLDER_IMAGE =
-  "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&h=400&fit=crop";
+export { PLACEHOLDER_IMAGE };
 
 function addDaysIso(startDate: string, dayOffset: number): string {
   const ms = Date.parse(`${startDate}T12:00:00Z`) + dayOffset * 86_400_000;
@@ -105,7 +108,8 @@ export function assembleResponse(args: {
     const date = addDaysIso(draft.startDate, dayNum - 1);
     const spots: TripSpot[] = items.map((item, index) => {
       const key = stopImageKey(item.stop, item.verifiedIndex);
-      const image = spotImages[key] || PLACEHOLDER_IMAGE;
+      const image =
+        spotImages[key] || categoryFallbackImage(item.stop.category);
       return {
         id: `${slugId(item.stop.name) || "spot"}-${dayNum}-${index}`,
         name: item.stop.name,
