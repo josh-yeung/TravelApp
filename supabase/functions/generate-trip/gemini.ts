@@ -20,8 +20,24 @@ const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const CITY_DRAFT_MAX_TOKENS = 2048;
 const LIGHT_JSON_MAX_TOKENS = 1024;
 
-function vibesLine(request: GenerateTripRequest): string {
-  return (request.cuisines ?? []).slice(0, 3).join(",") || "any";
+/** Cuisine/dining prefs as food style — never as a destination country. */
+function foodPreferencesLine(request: GenerateTripRequest): string {
+  const cuisines = (request.cuisines ?? [])
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const styles = (request.diningStyles ?? [])
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const parts: string[] = [];
+  if (cuisines.length > 0) {
+    parts.push(`cuisines: ${cuisines.join(", ")}`);
+  }
+  if (styles.length > 0) {
+    parts.push(`dining styles: ${styles.join(", ")}`);
+  }
+  return parts.length > 0 ? parts.join("; ") : "any local food";
 }
 
 function extractJsonText(raw: string): string {
@@ -158,13 +174,13 @@ Region: ${region}
 Pick exactly ${count} distinct real cities that form a logistically sound route.
 Start near traveler origin when sensible: ${request.startingLocation}
 Budget vibe USD: ${request.budget}
-Vibes: ${vibesLine(request)}
+Food preferences (optional bias for foodie cities INSIDE ${region} only — cuisine is food style, NOT a country to visit): ${foodPreferencesLine(request)}
 Trip days available for this region share: about ${count} city stops max.
 
 Schema:
 {"cities":[{"name":"string","reason":"short"}]}
 
-Rules: real cities only; order by sensible travel geography (minimize backtracking); no duplicates.`;
+Rules: real cities only; every city must be geographically inside ${region}; never pick cities in other regions/countries because of cuisine (e.g. "French" does NOT mean France); order by sensible travel geography (minimize backtracking); no duplicates.`;
 
   try {
     const parsed = await callGeminiJson(apiKey, prompt, LIGHT_JSON_MAX_TOKENS);
@@ -274,22 +290,112 @@ export async function resolvePlanningCities(
   return cities;
 }
 
-function isStopArray(value: unknown): value is GeminiDraftStop[] {
-  if (!Array.isArray(value)) {
-    return false;
-  }
-  return value.every((stop) => {
-    if (!stop || typeof stop !== "object") {
-      return false;
-    }
-    const s = stop as Record<string, unknown>;
-    return (
-      typeof s.name === "string" &&
-      (typeof s.address === "string" || s.address === null) &&
-      typeof s.category === "string" &&
-      typeof s.day === "number"
+/**
+ * Coerce one Gemini stop into our draft shape.
+ * Accepts day as number or numeric string; missing address → null.
+ * Returns null (and logs) when the stop is unusable.
+ */
+function normalizeDraftStop(
+  raw: unknown,
+  index: number,
+  city: string,
+  dayCount: number,
+  globalDayStart: number
+): GeminiDraftStop | null {
+  if (!raw || typeof raw !== "object") {
+    console.error(
+      `Dropped stop #${index} in ${city}: not an object`
     );
-  });
+    return null;
+  }
+
+  const s = raw as Record<string, unknown>;
+
+  if (typeof s.name !== "string" || s.name.trim().length === 0) {
+    console.error(
+      `Dropped stop #${index} in ${city}: missing/invalid name`
+    );
+    return null;
+  }
+
+  if (typeof s.category !== "string" || s.category.trim().length === 0) {
+    console.error(
+      `Dropped stop #${index} in ${city} ("${s.name}"): missing/invalid category`
+    );
+    return null;
+  }
+
+  let address: string | null = null;
+  if (typeof s.address === "string") {
+    address = s.address;
+  } else if (s.address === null || s.address === undefined) {
+    address = null;
+  } else {
+    console.error(
+      `Dropped stop #${index} in ${city} ("${s.name}"): address must be string|null`
+    );
+    return null;
+  }
+
+  const dayNum =
+    typeof s.day === "number"
+      ? s.day
+      : typeof s.day === "string"
+        ? Number(s.day.trim())
+        : NaN;
+  if (!Number.isFinite(dayNum)) {
+    console.error(
+      `Dropped stop #${index} in ${city} ("${s.name}"): day must be a number (got ${typeof s.day})`
+    );
+    return null;
+  }
+
+  const localDay = Math.min(Math.max(1, Math.floor(dayNum)), dayCount);
+  const approxTime =
+    typeof s.approxTime === "string" ? s.approxTime : undefined;
+
+  return {
+    name: s.name.trim(),
+    address,
+    category: s.category.trim(),
+    approxTime,
+    day: globalDayStart + localDay - 1,
+    city,
+  };
+}
+
+/** Keep good stops; drop bad ones. Empty array if none usable. */
+function normalizeStops(
+  stopsRaw: unknown,
+  city: string,
+  dayCount: number,
+  globalDayStart: number,
+  segmentCap: number
+): GeminiDraftStop[] {
+  if (!Array.isArray(stopsRaw)) {
+    console.error(
+      `Gemini stops for ${city} was not an array (got ${typeof stopsRaw})`
+    );
+    return [];
+  }
+
+  const out: GeminiDraftStop[] = [];
+  for (let i = 0; i < stopsRaw.length; i += 1) {
+    if (out.length >= segmentCap) {
+      break;
+    }
+    const stop = normalizeDraftStop(
+      stopsRaw[i],
+      i,
+      city,
+      dayCount,
+      globalDayStart
+    );
+    if (stop) {
+      out.push(stop);
+    }
+  }
+  return out;
 }
 
 function buildCityPrompt(
@@ -305,12 +411,12 @@ City: ${city}
 Segment days: ${dayCount} (use day numbers 1..${dayCount} only for THIS city)
 Spots/day: ${request.spotsPerDay} (max ${totalStops} stops total for this city)
 Budget vibe USD: ${request.budget}
-Vibes: ${vibesLine(request)}
+Food preferences (restaurants/cafes ONLY — cuisine is food style in this city, NOT a country to visit): ${foodPreferencesLine(request)}
 
 Schema:
 {"destinationLabel":"string","stops":[{"name":"string","address":"string|null","category":"string","day":1,"approxTime":"10:00"}]}
 
-Rules: real places in ${city} only; short names; day 1..${dayCount}; exactly ~${request.spotsPerDay}/day; categories Attraction|Cafe|Museum|Park|Restaurant.`;
+Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Cafe|Museum|Park|Restaurant.`;
 }
 
 async function generateCitySegmentStops(
@@ -326,34 +432,58 @@ async function generateCitySegmentStops(
     CITY_DRAFT_MAX_TOKENS
   );
 
-  if (!parsed || typeof parsed !== "object") {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error(`Gemini city draft for ${city} was not an object`);
   }
 
-  const stopsRaw = (parsed as Record<string, unknown>).stops;
-  if (!isStopArray(stopsRaw)) {
-    throw new Error(`Gemini city draft for ${city} had invalid stops`);
+  const segmentCap = Math.min(dayCount * request.spotsPerDay, MAX_TOTAL_STOPS);
+  const stops = normalizeStops(
+    (parsed as Record<string, unknown>).stops,
+    city,
+    dayCount,
+    globalDayStart,
+    segmentCap
+  );
+
+  if (stops.length === 0) {
+    throw new Error(`Gemini city draft for ${city} had no usable stops`);
   }
 
-  const segmentCap = Math.min(dayCount * request.spotsPerDay, MAX_TOTAL_STOPS);
+  return stops;
+}
 
-  return stopsRaw
-    .filter((s) => s.name.trim().length > 0)
-    .slice(0, segmentCap)
-    .map((s) => {
-      const localDay = Math.min(
-        Math.max(1, Math.floor(s.day)),
-        dayCount
-      );
-      return {
-        name: s.name,
-        address: s.address,
-        category: s.category,
-        approxTime: s.approxTime,
-        day: globalDayStart + localDay - 1,
-        city,
-      };
-    });
+/** One attempt + one retry if the city draft yields nothing usable. */
+async function generateCitySegmentStopsWithRetry(
+  apiKey: string,
+  request: GenerateTripRequest,
+  city: string,
+  dayCount: number,
+  globalDayStart: number
+): Promise<GeminiDraftStop[]> {
+  try {
+    return await generateCitySegmentStops(
+      apiKey,
+      request,
+      city,
+      dayCount,
+      globalDayStart
+    );
+  } catch (firstError) {
+    const firstMessage =
+      firstError instanceof Error ? firstError.message : "unknown";
+    console.error(
+      `Gemini segment attempt 1 failed for "${city}":`,
+      firstMessage,
+      "— retrying once"
+    );
+    return generateCitySegmentStops(
+      apiKey,
+      request,
+      city,
+      dayCount,
+      globalDayStart
+    );
+  }
 }
 
 /**
@@ -375,7 +505,7 @@ export async function generateDraftItinerary(
 
   for (const segment of segments) {
     try {
-      const stops = await generateCitySegmentStops(
+      const stops = await generateCitySegmentStopsWithRetry(
         apiKey,
         request,
         segment.city,
@@ -386,7 +516,7 @@ export async function generateDraftItinerary(
     } catch (error) {
       const message = error instanceof Error ? error.message : "unknown";
       console.error(
-        `Gemini segment failed for "${segment.city}":`,
+        `Gemini segment failed for "${segment.city}" after retry:`,
         message
       );
     }

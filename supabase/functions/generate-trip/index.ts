@@ -65,17 +65,34 @@ Deno.serve(async (req) => {
 
     const center: LngLat = await geocodeCityCenter(geoapifyKey, primaryCity);
 
+    /** Cache one city-center geocode per city label for distance checks. */
+    const cityCenterCache = new Map<string, LngLat>();
+    cityCenterCache.set(primaryCity.toLowerCase(), center);
+
+    async function centerForCity(cityLabel: string): Promise<LngLat> {
+      const key = cityLabel.trim().toLowerCase();
+      const cached = cityCenterCache.get(key);
+      if (cached) {
+        return cached;
+      }
+      const resolved = await geocodeCityCenter(geoapifyKey, cityLabel);
+      cityCenterCache.set(key, resolved);
+      return resolved;
+    }
+
     const outcomes = await mapPool(
       draft.stops,
       GEOCODE_CONCURRENCY,
       async (stop) => {
         const cityLabel = stop.city?.trim() || primaryCity;
         try {
+          const cityCenter = await centerForCity(cityLabel);
           const hit = await resolveStop(
             geoapifyKey,
             stop.name,
             stop.address,
-            cityLabel
+            cityLabel,
+            cityCenter
           );
           return { stop, hit, cityLabel } as {
             stop: GeminiDraftStop;

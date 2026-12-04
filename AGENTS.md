@@ -32,8 +32,8 @@
 ## Current State (Update This!)
 **Last Updated:** November 12, 2026
 **Working On:** Phase 2 — Core Features
-**Recently Completed:** Multi-city `generate-trip` — region expand (Balkans etc.) → Gemini geo-order → even day split → per-city Brain 1/2; `MAX_TRIP_DAYS` raised to 6; no destination count trim; Unsplash cover/POI photos
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after pulling these Edge Function changes
+**Recently Completed:** Cuisine prefs clarified as food-in-city (not destination country); Geoapify rejects stops >80km from city center; multi-city + hardened Gemini stop parsing
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after these Edge Function changes
 
 ## Roadmap
 ### Phase 1: Foundation
