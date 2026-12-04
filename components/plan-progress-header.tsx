@@ -10,19 +10,20 @@ const STEPS = ["WHERE", "WHEN", "WHAT", "HOW"] as const;
 interface PlanProgressHeaderProps {
   /** Zero-based active step index (0 = WHERE). */
   activeStep?: number;
-  /** Close (X) on Where; back arrow on later steps. */
+  /** Close (X) or back arrow; omit both action props to hide the button. */
   actionVariant?: "close" | "back";
   onActionPress?: () => void;
 }
 
 /**
- * Wizard progress: olive/gray bars + step labels + circular close/back.
+ * Wizard progress: olive/gray bars + step labels + optional circular close/back.
  */
 export function PlanProgressHeader({
   activeStep = 0,
   actionVariant = "close",
   onActionPress,
 }: PlanProgressHeaderProps) {
+  const showAction = onActionPress != null;
   const icon = actionVariant === "back" ? ICON_BACK : ICON_CLOSE;
   const iconSize = actionVariant === "back" ? 16 : 14;
 
@@ -55,23 +56,25 @@ export function PlanProgressHeader({
         </View>
       </View>
 
-      <Pressable
-        onPress={onActionPress}
-        className="h-12 w-12 items-center justify-center rounded-full border border-[#c5c9ac] bg-white"
-        style={{
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.05,
-          shadowRadius: 2,
-          elevation: 1,
-        }}
-      >
-        <Image
-          source={icon}
-          style={{ width: iconSize, height: iconSize }}
-          contentFit="contain"
-        />
-      </Pressable>
+      {showAction ? (
+        <Pressable
+          onPress={onActionPress}
+          className="h-12 w-12 items-center justify-center rounded-full border border-[#c5c9ac] bg-white"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 2,
+            elevation: 1,
+          }}
+        >
+          <Image
+            source={icon}
+            style={{ width: iconSize, height: iconSize }}
+            contentFit="contain"
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

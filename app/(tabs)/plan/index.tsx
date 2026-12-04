@@ -46,11 +46,7 @@ export default function PlanScreen() {
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <PlanProgressHeader
-        activeStep={0}
-        actionVariant="close"
-        onActionPress={() => router.replace("/explore/index")}
-      />
+      <PlanProgressHeader activeStep={0} />
 
       <View className="relative flex-1">
         <ScrollView
