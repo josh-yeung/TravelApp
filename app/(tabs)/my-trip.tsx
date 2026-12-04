@@ -11,6 +11,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TripCard } from "@/components/trip-card";
+import { useNavigationLock } from "@/hooks/use-navigation-lock";
 import { deleteTrip, listMyTrips } from "@/lib/trips-api";
 import type { Trip } from "@/types/trip";
 
@@ -19,6 +20,7 @@ type TripTab = "planned" | "past";
 export default function MyTripsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { runOnce } = useNavigationLock();
   const [activeTab, setActiveTab] = useState<TripTab>("planned");
   const [trips, setTrips] = useState<Trip[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -188,9 +190,11 @@ export default function MyTripsScreen() {
                       setMenuTripId(null);
                       return;
                     }
-                    router.push({
-                      pathname: "/trip/[id]",
-                      params: { id: trip.id },
+                    runOnce(() => {
+                      router.push({
+                        pathname: "/trip/[id]",
+                        params: { id: trip.id },
+                      });
                     });
                   }}
                   onMenuPress={() => handleToggleMenu(trip.id)}
