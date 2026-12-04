@@ -17,8 +17,32 @@ import type {
 /** Lighter model = less memory / faster on free Edge workers. */
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
-const CITY_DRAFT_MAX_TOKENS = 2048;
+/** Room for minimal thinking tokens + compact stop JSON (shared maxOutput budget). */
+const CITY_DRAFT_MAX_TOKENS = 4096;
 const LIGHT_JSON_MAX_TOKENS = 1024;
+
+/** Force a single object (not a wrapper array) for city segment drafts. */
+const CITY_DRAFT_RESPONSE_SCHEMA: Record<string, unknown> = {
+  type: "OBJECT",
+  properties: {
+    destinationLabel: { type: "STRING" },
+    stops: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          name: { type: "STRING" },
+          address: { type: "STRING", nullable: true },
+          category: { type: "STRING" },
+          day: { type: "INTEGER" },
+          approxTime: { type: "STRING" },
+        },
+        required: ["name", "category", "day"],
+      },
+    },
+  },
+  required: ["destinationLabel", "stops"],
+};
 
 /** Cuisine/dining prefs as food style — never as a destination country. */
 function foodPreferencesLine(request: GenerateTripRequest): string {
@@ -66,25 +90,41 @@ function extractJsonText(raw: string): string {
   return trimmed;
 }
 
+function snippetForLog(raw: string, maxLen = 180): string {
+  const compact = raw.replace(/\s+/g, " ").trim();
+  if (compact.length <= maxLen) {
+    return compact;
+  }
+  return `${compact.slice(0, maxLen)}…`;
+}
+
 async function callGeminiJson(
   apiKey: string,
   prompt: string,
-  maxOutputTokens: number
+  maxOutputTokens: number,
+  responseSchema?: Record<string, unknown>
 ): Promise<unknown> {
   const url =
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent` +
     `?key=${encodeURIComponent(apiKey)}`;
+
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.4,
+    maxOutputTokens,
+    responseMimeType: "application/json",
+    // Gemini 3+: thinking tokens share maxOutputTokens; keep near-off for JSON drafts.
+    thinkingConfig: { thinkingLevel: "minimal" },
+  };
+  if (responseSchema) {
+    generationConfig.responseSchema = responseSchema;
+  }
 
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens,
-        responseMimeType: "application/json",
-      },
+      generationConfig,
     }),
   });
 
@@ -95,22 +135,37 @@ async function callGeminiJson(
 
   const payload = (await response.json()) as {
     candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
+      finishReason?: string;
+      content?: {
+        parts?: Array<{ text?: string; thought?: boolean }>;
+      };
     }>;
   };
 
-  const text = payload.candidates?.[0]?.content?.parts
-    ?.map((part) => part.text ?? "")
+  const candidate = payload.candidates?.[0];
+  const finishReason = candidate?.finishReason ?? "unknown";
+
+  // Skip thought summary parts — joining them corrupts application/json bodies.
+  const text = (candidate?.content?.parts ?? [])
+    .filter((part) => part.thought !== true)
+    .map((part) => part.text ?? "")
     .join("")
     .trim();
 
   if (!text) {
+    console.error(
+      `Gemini empty response (finishReason=${finishReason})`
+    );
     throw new Error("Gemini returned an empty response");
   }
 
   try {
     return JSON.parse(extractJsonText(text));
   } catch {
+    console.error(
+      `Gemini invalid JSON (finishReason=${finishReason}):`,
+      snippetForLog(text)
+    );
     throw new Error("Gemini returned invalid JSON");
   }
 }
@@ -398,6 +453,60 @@ function normalizeStops(
   return out;
 }
 
+function looksLikeStop(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const name = (value as Record<string, unknown>).name;
+  return typeof name === "string" && name.trim().length > 0;
+}
+
+function looksLikeDraftWrapper(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const stops = (value as Record<string, unknown>).stops;
+  return Array.isArray(stops);
+}
+
+/**
+ * Normalize Gemini city-draft shapes into a stops array.
+ * Handles: {stops}, [{destinationLabel,stops}], and bare [{name,...}].
+ */
+function extractStopsFromDraft(parsed: unknown, city: string): unknown {
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 0) {
+      return [];
+    }
+
+    if (parsed.every(looksLikeDraftWrapper)) {
+      const flattened: unknown[] = [];
+      for (const item of parsed) {
+        const stops = (item as Record<string, unknown>).stops;
+        if (Array.isArray(stops)) {
+          flattened.push(...stops);
+        }
+      }
+      return flattened;
+    }
+
+    if (parsed.every(looksLikeStop) || looksLikeStop(parsed[0])) {
+      return parsed;
+    }
+
+    console.error(
+      `Gemini city draft array for ${city} had unrecognized element shape`
+    );
+    return [];
+  }
+
+  if (parsed && typeof parsed === "object") {
+    return (parsed as Record<string, unknown>).stops;
+  }
+
+  throw new Error(`Gemini city draft for ${city} was not an object`);
+}
+
 function buildCityPrompt(
   request: GenerateTripRequest,
   city: string,
@@ -429,16 +538,15 @@ async function generateCitySegmentStops(
   const parsed = await callGeminiJson(
     apiKey,
     buildCityPrompt(request, city, dayCount),
-    CITY_DRAFT_MAX_TOKENS
+    CITY_DRAFT_MAX_TOKENS,
+    CITY_DRAFT_RESPONSE_SCHEMA
   );
 
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(`Gemini city draft for ${city} was not an object`);
-  }
+  const stopsRaw = extractStopsFromDraft(parsed, city);
 
   const segmentCap = Math.min(dayCount * request.spotsPerDay, MAX_TOTAL_STOPS);
   const stops = normalizeStops(
-    (parsed as Record<string, unknown>).stops,
+    stopsRaw,
     city,
     dayCount,
     globalDayStart,
