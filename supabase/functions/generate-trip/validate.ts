@@ -71,6 +71,7 @@ export function parseGenerateTripRequest(body: unknown): GenerateTripRequest {
     diningStyles: isStringArray(raw.diningStyles)
       ? raw.diningStyles.slice(0, 5)
       : undefined,
+    activityLevels: parseActivityLevels(raw.activityLevels),
     mode: typeof raw.mode === "string" ? raw.mode : undefined,
     startingLocation: raw.startingLocation.trim(),
     transitIds: raw.transitIds.slice(0, 4),
@@ -79,4 +80,30 @@ export function parseGenerateTripRequest(body: unknown): GenerateTripRequest {
     pacingId: raw.pacingId.trim(),
     spotsPerDay: clamped.spotsPerDay,
   };
+}
+
+/** Clamp 0–3 per known activity key; ignore junk / oversized maps. */
+function parseActivityLevels(
+  value: unknown
+): Record<string, number> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const allowed = new Set([
+    "landmarks",
+    "restaurants",
+    "nightlife",
+    "nature",
+    "shopping",
+  ]);
+  const result: Record<string, number> = {};
+  for (const [key, rawLevel] of Object.entries(
+    value as Record<string, unknown>
+  )) {
+    if (!allowed.has(key) || typeof rawLevel !== "number" || !Number.isFinite(rawLevel)) {
+      continue;
+    }
+    result[key] = Math.min(3, Math.max(0, Math.floor(rawLevel)));
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
 }

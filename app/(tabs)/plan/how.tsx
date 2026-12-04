@@ -31,6 +31,7 @@ import {
   PACING_SPOTS,
   TRANSIT_OPTIONS,
 } from "@/constants/plan-how-options";
+import { parseActivityLevelsCsv } from "@/constants/plan-activities";
 import {
   SAVED_DESTINATIONS,
   TRENDING_DESTINATIONS,
@@ -97,6 +98,7 @@ export default function PlanHowScreen() {
     endDate?: string;
     cuisines?: string;
     diningStyles?: string;
+    activityLevels?: string;
     mode?: string;
   }>();
 
@@ -169,6 +171,12 @@ export default function PlanHowScreen() {
     const cuisineIds = splitCsv(params.cuisines);
     const diningStyleIds = splitCsv(params.diningStyles);
     const mode = typeof params.mode === "string" ? params.mode : undefined;
+    const activityLevelsRaw =
+      typeof params.activityLevels === "string" ? params.activityLevels : "";
+    const activityLevels =
+      activityLevelsRaw.length > 0
+        ? parseActivityLevelsCsv(activityLevelsRaw)
+        : undefined;
 
     const request: GenerateTripRequest = {
       destinations: destinationNamesFromIds(destinationIds),
@@ -176,6 +184,7 @@ export default function PlanHowScreen() {
       endDate,
       cuisines: labelsFromIds(cuisineIds, RESTAURANT_CUISINES),
       diningStyles: labelsFromIds(diningStyleIds, RESTAURANT_DINING_STYLES),
+      activityLevels,
       mode,
       startingLocation: startingLocation.trim(),
       transitIds: selectedTransitIds,

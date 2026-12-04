@@ -56,9 +56,10 @@
 ### 1d. Plan — What? (`(tabs)/plan/what.tsx`)
 - Nested under Plan tab (floating tab dock stays). Progress: WHAT olive; circular **back** returns to When.
 - Large **What?** title; featured white **Saved** card (bookmark + forest label) → `/plan/what-saved`.
-- Activity rows: Landmarks / Restaurants / Nightlife / Nature / Shopping — mint icon circle, label, chevron.
-- **Restaurants** expands inline (accordion): olive header + chevron up; **Cuisines** 2×2 chips (French / Italian / Japanese / English) and **Dining Styles** stacked chips (Fine Dining / Local Favourites / Rooftop). Multi-select; selected = lime `#d4ff00` border + check, unselected = faint border + plus. Defaults: French, Fine Dining, Local Favourites. Other categories remain stubs.
-- Floating olive CTA: **Surprise Me** + wand by default; **Next** + arrow when Restaurants is expanded with selections. Both navigate to How.
+- Activity rows: Landmarks / Restaurants / Nightlife / Nature / Shopping — mint icon circle, label, chevron. Any row expands (single-open accordion): olive header + chevron up.
+- Expanded panel: **Interest** segmented chips None / Low / Med / High (selected = olive + white text). Defaults: all Low except Restaurants Med.
+- **Restaurants** also shows **Cuisines** 2×2 chips (French / Italian / Japanese / English) and **Dining Styles** stacked chips (Fine Dining / Local Favourites / Rooftop). Multi-select; selected = lime `#d4ff00` border + check, unselected = faint border + plus. Defaults: French, Fine Dining, Local Favourites.
+- Floating olive CTA: **Next** + arrow when any activity interest > None; **Surprise Me** + wand when all are None. Passes `activityLevels` CSV + cuisine/dining params to How.
 
 ### 1e. Plan — What Saved (`(tabs)/plan/what-saved.tsx`)
 - Same WHAT progress + back. Active mint `#edf8f4` Saved pill; search filters mock saved places.

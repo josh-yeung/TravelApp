@@ -11,10 +11,17 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PlanActivityInterestLevel } from "@/components/plan-activity-interest-level";
 import { PlanActivityRow } from "@/components/plan-activity-row";
 import { PlanProgressHeader } from "@/components/plan-progress-header";
 import { PlanRestaurantFilters } from "@/components/plan-restaurant-filters";
-import { PLAN_ACTIVITIES } from "@/constants/plan-activities";
+import {
+  PLAN_ACTIVITIES,
+  createDefaultActivityLevels,
+  hasAnyActivityInterest,
+  serializeActivityLevels,
+  type ActivityInterestLevel,
+} from "@/constants/plan-activities";
 import {
   DEFAULT_SELECTED_CUISINE_IDS,
   DEFAULT_SELECTED_DINING_STYLE_IDS,
@@ -45,6 +52,9 @@ export default function PlanWhatScreen() {
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(
     null
   );
+  const [activityLevels, setActivityLevels] = useState(
+    createDefaultActivityLevels
+  );
   const [selectedCuisineIds, setSelectedCuisineIds] = useState<string[]>(
     DEFAULT_SELECTED_CUISINE_IDS
   );
@@ -52,10 +62,11 @@ export default function PlanWhatScreen() {
     string[]
   >(DEFAULT_SELECTED_DINING_STYLE_IDS);
 
-  const restaurantsExpanded = expandedActivityId === "restaurants";
-  const hasRestaurantSelections =
-    selectedCuisineIds.length > 0 || selectedDiningStyleIds.length > 0;
-  const showNextCta = restaurantsExpanded && hasRestaurantSelections;
+  const showNextCta = hasAnyActivityInterest(activityLevels);
+
+  const setLevel = (activityId: string, level: ActivityInterestLevel) => {
+    setActivityLevels((prev) => ({ ...prev, [activityId]: level }));
+  };
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -115,9 +126,8 @@ export default function PlanWhatScreen() {
 
           <View className="w-full gap-4">
             {PLAN_ACTIVITIES.map((activity) => {
+              const expanded = expandedActivityId === activity.id;
               const isRestaurants = activity.id === "restaurants";
-              const expanded =
-                isRestaurants && expandedActivityId === "restaurants";
 
               return (
                 <View key={activity.id} className="w-full gap-4">
@@ -125,25 +135,32 @@ export default function PlanWhatScreen() {
                     activity={activity}
                     expanded={expanded}
                     onPress={() => {
-                      if (!isRestaurants) {
-                        return;
-                      }
                       setExpandedActivityId((prev) =>
-                        prev === "restaurants" ? null : "restaurants"
+                        prev === activity.id ? null : activity.id
                       );
                     }}
                   />
                   {expanded ? (
-                    <PlanRestaurantFilters
-                      selectedCuisineIds={selectedCuisineIds}
-                      selectedDiningStyleIds={selectedDiningStyleIds}
-                      onToggleCuisine={(id) =>
-                        setSelectedCuisineIds((prev) => toggleId(prev, id))
-                      }
-                      onToggleDiningStyle={(id) =>
-                        setSelectedDiningStyleIds((prev) => toggleId(prev, id))
-                      }
-                    />
+                    <View className="w-full gap-4">
+                      <PlanActivityInterestLevel
+                        value={activityLevels[activity.id] ?? 0}
+                        onChange={(level) => setLevel(activity.id, level)}
+                      />
+                      {isRestaurants ? (
+                        <PlanRestaurantFilters
+                          selectedCuisineIds={selectedCuisineIds}
+                          selectedDiningStyleIds={selectedDiningStyleIds}
+                          onToggleCuisine={(id) =>
+                            setSelectedCuisineIds((prev) => toggleId(prev, id))
+                          }
+                          onToggleDiningStyle={(id) =>
+                            setSelectedDiningStyleIds((prev) =>
+                              toggleId(prev, id)
+                            )
+                          }
+                        />
+                      ) : null}
+                    </View>
                   ) : null}
                 </View>
               );
@@ -190,6 +207,7 @@ export default function PlanWhatScreen() {
                     endDate: typeof endDate === "string" ? endDate : "",
                     cuisines: selectedCuisineIds.join(","),
                     diningStyles: selectedDiningStyleIds.join(","),
+                    activityLevels: serializeActivityLevels(activityLevels),
                     mode: showNextCta ? "next" : "surprise",
                   },
                 });

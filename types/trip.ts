@@ -66,6 +66,11 @@ export interface GenerateTripRequest {
   /** Vibes / cuisine filters from Plan What (optional). */
   cuisines?: string[];
   diningStyles?: string[];
+  /**
+   * Per-activity interest 0–3 from Plan What
+   * (landmarks / restaurants / nightlife / nature / shopping).
+   */
+  activityLevels?: Record<string, number>;
   mode?: string;
   startingLocation: string;
   transitIds: string[];
@@ -74,7 +79,6 @@ export interface GenerateTripRequest {
   pacingId: string;
   spotsPerDay: number;
 }
-
 // ---------------------------------------------------------------------------
 // Brain 1 (Gemini) draft — before Geoapify verification
 // ---------------------------------------------------------------------------

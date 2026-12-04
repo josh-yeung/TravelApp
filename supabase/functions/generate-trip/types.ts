@@ -42,6 +42,8 @@ export interface GenerateTripRequest {
   endDate: string;
   cuisines?: string[];
   diningStyles?: string[];
+  /** Per-activity interest 0–3 from Plan What (prompt wiring = later phase). */
+  activityLevels?: Record<string, number>;
   mode?: string;
   startingLocation: string;
   transitIds: string[];
@@ -50,7 +52,6 @@ export interface GenerateTripRequest {
   pacingId: string;
   spotsPerDay: number;
 }
-
 export interface GeminiDraftStop {
   name: string;
   address: string | null;
