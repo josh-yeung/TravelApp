@@ -1,4 +1,4 @@
-import { View, Text, Pressable, Image } from "react-native";
+import { View, Text, Pressable, Image, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import type { TripImageSource } from "@/types/trip";
@@ -8,7 +8,10 @@ interface TripCardProps {
   dateRange: string;
   image: TripImageSource;
   onPress?: () => void;
+  isMenuOpen?: boolean;
+  isDeleting?: boolean;
   onMenuPress?: () => void;
+  onDeletePress?: () => void;
 }
 
 function toImageSource(image: TripImageSource) {
@@ -20,7 +23,10 @@ export function TripCard({
   dateRange,
   image,
   onPress,
+  isMenuOpen = false,
+  isDeleting = false,
   onMenuPress,
+  onDeletePress,
 }: TripCardProps) {
   return (
     <Pressable
@@ -40,17 +46,51 @@ export function TripCard({
         resizeMode="cover"
       />
       <View className="flex-1 justify-center gap-1">
-        <View className="w-full flex-row items-start justify-between">
-          <Text className="text-2xl font-poppins-bold text-heading tracking-tight">
+        <View className="w-full flex-row items-start justify-between gap-2">
+          <Text className="flex-1 text-2xl font-poppins-bold text-heading tracking-tight">
             {title}
           </Text>
-          <Pressable
-            onPress={onMenuPress}
-            hitSlop={12}
-            className="items-center justify-center pt-0.5"
-          >
-            <Ionicons name="ellipsis-vertical" size={16} color="#181C1D" />
-          </Pressable>
+          <View className="flex-row items-center gap-1.5 pt-0.5">
+            {isMenuOpen ? (
+              <Pressable
+                onPress={(event) => {
+                  event.stopPropagation?.();
+                  if (!isDeleting) {
+                    onDeletePress?.();
+                  }
+                }}
+                hitSlop={8}
+                disabled={isDeleting}
+                className="h-8 w-8 items-center justify-center rounded-full border border-[#c5c9ac]/60 bg-[#edf8f4]"
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${title}`}
+              >
+                {isDeleting ? (
+                  <ActivityIndicator size="small" color="#8b2e2e" />
+                ) : (
+                  <Ionicons name="trash-outline" size={15} color="#8b2e2e" />
+                )}
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={(event) => {
+                event.stopPropagation?.();
+                onMenuPress?.();
+              }}
+              hitSlop={12}
+              className="h-8 w-8 items-center justify-center rounded-full"
+              accessibilityRole="button"
+              accessibilityLabel={
+                isMenuOpen ? "Close trip actions" : "Open trip actions"
+              }
+            >
+              <Ionicons
+                name={isMenuOpen ? "close" : "ellipsis-vertical"}
+                size={16}
+                color="#181C1D"
+              />
+            </Pressable>
+          </View>
         </View>
         <View className="flex-row items-center gap-1.5 self-start rounded-pill bg-forest px-2.5 py-1">
           <Ionicons name="calendar" size={12} color="#B0D500" />

@@ -16,6 +16,10 @@ export function saveGeneratedTrip(payload: GenerateTripResponse): void {
   store.set(payload.trip.id, payload);
 }
 
+export function removeGeneratedTrip(id: string): void {
+  store.delete(id);
+}
+
 export function getGeneratedTrip(id: string): Trip | undefined {
   return store.get(id)?.trip;
 }

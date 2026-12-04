@@ -1,4 +1,4 @@
-import { saveGeneratedTrip } from "@/lib/generated-trips";
+import { removeGeneratedTrip, saveGeneratedTrip } from "@/lib/generated-trips";
 import { supabase } from "@/lib/supabase";
 import type { GenerateTripResponse, Trip, TripGeo } from "@/types/trip";
 
@@ -91,6 +91,16 @@ export async function listMyTrips(): Promise<Trip[]> {
     }
   }
   return trips;
+}
+
+export async function deleteTrip(id: string): Promise<void> {
+  const { error } = await supabase.from("trips").delete().eq("id", id);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  removeGeneratedTrip(id);
 }
 
 export async function getTripWithGeo(

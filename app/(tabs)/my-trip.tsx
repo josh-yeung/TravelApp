@@ -11,7 +11,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TripCard } from "@/components/trip-card";
-import { listMyTrips } from "@/lib/trips-api";
+import { deleteTrip, listMyTrips } from "@/lib/trips-api";
 import type { Trip } from "@/types/trip";
 
 type TripTab = "planned" | "past";
@@ -24,6 +24,9 @@ export default function MyTripsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [menuTripId, setMenuTripId] = useState<string | null>(null);
+  const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadTrips = useCallback(async (mode: "initial" | "refresh") => {
     if (mode === "initial") {
@@ -55,6 +58,28 @@ export default function MyTripsScreen() {
   );
 
   const visibleTrips = activeTab === "planned" ? trips : [];
+
+  const handleToggleMenu = useCallback((tripId: string) => {
+    setDeleteError(null);
+    setMenuTripId((prev) => (prev === tripId ? null : tripId));
+  }, []);
+
+  const handleDeleteTrip = useCallback(async (trip: Trip) => {
+    setDeleteError(null);
+    setDeletingTripId(trip.id);
+    try {
+      await deleteTrip(trip.id);
+      setTrips((prev) => prev.filter((item) => item.id !== trip.id));
+      setMenuTripId(null);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not delete trip";
+      console.error("[MyTrips] delete failed", err);
+      setDeleteError(message);
+    } finally {
+      setDeletingTripId(null);
+    }
+  }, []);
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -96,11 +121,13 @@ export default function MyTripsScreen() {
                 {activeTab === "planned" ? "Planned" : "Past"}
               </Text>
               <Pressable
-                onPress={() =>
+                onPress={() => {
+                  setMenuTripId(null);
+                  setDeleteError(null);
                   setActiveTab((prev) =>
                     prev === "planned" ? "past" : "planned"
-                  )
-                }
+                  );
+                }}
                 className="rounded-pill bg-[#E6E9EA] px-3 py-1"
               >
                 <Text className="text-base font-poppins text-center text-[#444932]">
@@ -111,6 +138,11 @@ export default function MyTripsScreen() {
           </View>
 
           <View className="w-full gap-6">
+            {deleteError ? (
+              <Text className="text-center text-sm font-poppins text-[#8b2e2e]">
+                {deleteError}
+              </Text>
+            ) : null}
             {isLoading ? (
               <View className="items-center py-12">
                 <ActivityIndicator color="#44655A" />
@@ -149,12 +181,22 @@ export default function MyTripsScreen() {
                   title={trip.title}
                   dateRange={trip.dateRange}
                   image={trip.image}
-                  onPress={() =>
+                  isMenuOpen={menuTripId === trip.id}
+                  isDeleting={deletingTripId === trip.id}
+                  onPress={() => {
+                    if (menuTripId === trip.id) {
+                      setMenuTripId(null);
+                      return;
+                    }
                     router.push({
                       pathname: "/trip/[id]",
                       params: { id: trip.id },
-                    })
-                  }
+                    });
+                  }}
+                  onMenuPress={() => handleToggleMenu(trip.id)}
+                  onDeletePress={() => {
+                    void handleDeleteTrip(trip);
+                  }}
                 />
               ))
             )}
