@@ -66,7 +66,7 @@ const CATEGORY_FALLBACKS: Record<ImageCategory, string> = {
   attraction:
     "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400&h=400&fit=crop",
   museum:
-    "https://images.unsplash.com/photo-1566127444979-b3d2b79171b3?w=400&h=400&fit=crop",
+    "https://images.unsplash.com/photo-1554907984-15263bfd63bd?w=400&h=400&fit=crop",
   park:
     "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=400&h=400&fit=crop",
   restaurant:
