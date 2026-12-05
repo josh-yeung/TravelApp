@@ -63,26 +63,14 @@ export const ACCOMMODATION_OPTIONS: PlanHowOption[] = [
   },
 ];
 
-export const DEFAULT_SELECTED_TRANSIT_IDS = ["flights", "trains"];
-export const DEFAULT_SELECTED_ACCOMMODATION_IDS = ["airbnb", "hotels"];
 export const DEFAULT_STARTING_LOCATION = "Toronto, Canada";
 
-export const BUDGET_MIN = 500;
-export const BUDGET_MAX = 5000;
-export const BUDGET_STEP = 100;
-export const DEFAULT_BUDGET = 2000;
-
+/** Lifestyle tier shape; amounts come from `buildBudgetConfig(tripDays)`. */
 export interface PlanBudgetTier {
   id: string;
   label: string;
   amount: number;
 }
-
-export const BUDGET_TIERS: PlanBudgetTier[] = [
-  { id: "backpacker", label: "Backpacker\n($1k)", amount: 1000 },
-  { id: "comfort", label: "Comfort ($2k)", amount: 2000 },
-  { id: "luxury", label: "Luxury ($5k+)", amount: 5000 },
-];
 
 export const DEFAULT_BUDGET_TIER_ID = "comfort";
 
@@ -116,6 +104,20 @@ export const PACING_SPOTS: Record<string, number> = {
   balanced: 3,
   fast: 5,
 };
+
+/**
+ * Map stepper value → pacing chip.
+ * 1–2 Slow, 3–4 Balanced, 5–8 Fast.
+ */
+export function pacingIdForSpots(spots: number): string {
+  if (spots <= 2) {
+    return "slow";
+  }
+  if (spots <= 4) {
+    return "balanced";
+  }
+  return "fast";
+}
 
 export const DEFAULT_PACING_ID = "balanced";
 export const DEFAULT_SPOTS_PER_DAY = 3;

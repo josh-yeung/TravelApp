@@ -107,6 +107,17 @@ export function eachIsoDateInRange(
   return dates;
 }
 
+/** Inclusive calendar-day count for a trip date range (YYYY-MM-DD). */
+export function tripDayCount(startIso: string, endIso: string): number {
+  const start = parseIsoDate(startIso);
+  const end = parseIsoDate(endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return 1;
+  }
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((end.getTime() - start.getTime()) / msPerDay) + 1;
+}
+
 export function formatDayTitle(isoDate: string): string {
   const date = parseIsoDate(isoDate);
   return `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}`;

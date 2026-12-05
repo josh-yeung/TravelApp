@@ -1,15 +1,15 @@
 import { View, Text, Pressable } from "react-native";
 import Slider from "@react-native-community/slider";
 
-import {
-  BUDGET_MAX,
-  BUDGET_MIN,
-  BUDGET_STEP,
-  BUDGET_TIERS,
-} from "@/constants/plan-how-options";
+import type { PlanBudgetTier } from "@/constants/plan-how-options";
 
 interface PlanBudgetCardProps {
   budget: number;
+  min: number;
+  max: number;
+  step: number;
+  midLabel: number;
+  tiers: PlanBudgetTier[];
   selectedTierId: string | null;
   onBudgetChange: (amount: number) => void;
   onTierPress: (tierId: string, amount: number) => void;
@@ -20,19 +20,30 @@ function formatBudget(amount: number): string {
 }
 
 /**
- * Trip budget card — estimated total, forest slider, tier pills.
+ * Trip budget card — day-to-day activity total, forest slider, tier pills.
+ * Range and tiers are duration-scaled by the parent.
  */
 export function PlanBudgetCard({
   budget,
+  min,
+  max,
+  step,
+  midLabel,
+  tiers,
   selectedTierId,
   onBudgetChange,
   onTierPress,
 }: PlanBudgetCardProps) {
   return (
     <View className="w-full gap-1.5 pt-4">
-      <Text className="text-xs font-poppins-bold uppercase tracking-[0.6px] text-[#44655a] leading-4">
-        Trip Budget
-      </Text>
+      <View className="gap-0.5">
+        <Text className="text-xs font-poppins-bold uppercase tracking-[0.6px] text-[#44655a] leading-4">
+          Trip Budget
+        </Text>
+        <Text className="text-xs font-poppins-semibold text-[#757a60] leading-4">
+          Day to day activities
+        </Text>
+      </View>
 
       <View
         className="w-full gap-1 rounded-2xl border border-[rgba(197,201,172,0.3)] bg-white px-[17px] pb-[17px] pt-[33px]"
@@ -59,10 +70,11 @@ export function PlanBudgetCard({
 
         <View className="w-full pt-4 pb-2">
           <Slider
+            key={`${min}-${max}-${step}`}
             style={{ width: "100%", height: 32 }}
-            minimumValue={BUDGET_MIN}
-            maximumValue={BUDGET_MAX}
-            step={BUDGET_STEP}
+            minimumValue={min}
+            maximumValue={max}
+            step={step}
             value={budget}
             onValueChange={onBudgetChange}
             minimumTrackTintColor="#44655a"
@@ -73,18 +85,18 @@ export function PlanBudgetCard({
 
         <View className="w-full flex-row items-center justify-between">
           <Text className="text-xs font-poppins-semibold text-[#757a60] leading-4">
-            $500
+            {formatBudget(min)}
           </Text>
           <Text className="text-xs font-poppins-semibold text-[#757a60] leading-4">
-            $2,500
+            {formatBudget(midLabel)}
           </Text>
           <Text className="text-xs font-poppins-semibold text-[#757a60] leading-4">
-            $5,000+
+            {formatBudget(max)}+
           </Text>
         </View>
 
         <View className="w-full flex-row gap-1.5 pt-5">
-          {BUDGET_TIERS.map((tier) => {
+          {tiers.map((tier) => {
             const selected = selectedTierId === tier.id;
             return (
               <Pressable

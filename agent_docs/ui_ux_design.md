@@ -70,11 +70,11 @@
 - Progress: HOW olive; circular **back** returns to What.
 - Large **How?** title. Scroll continues past accommodation into budget + pacing.
 - **Starting Location:** forest uppercase label + “Use Current Location” (expo-location → Geoapify reverse via `geocode-place`); white pill with house icon + typed city with Geoapify autocomplete dropdown. Plan requires a confirmed place (picked suggestion, GPS, or untouched default Toronto, Canada).
-- **Transit Preferences:** subtitle “Select travel modes”; 2×2 chips — Flights, Trains, Buses, Car Rentals. Selected = lime `#d4ff00` border + lime icon circle + check; unselected = faint border + mint circle + plus. Defaults: Flights, Trains.
-- **Accommodation Preferences:** subtitle “Select lodging styles”; chips — Hostels, Airbnb, Hotels. Same select states. Defaults: Airbnb, Hotels.
-- **Trip Budget:** white card with estimated total (`$X,XXX` CAD), forest slider `$500`–`$5,000` (default `$2,000`), scale labels, and tier pills Backpacker / Comfort / Luxury (Comfort selected by default).
-- **Daily Pacing:** mint-gray card with “Target spots per day” stepper (1–8, default 3) and single-select Slow / Balanced / Fast chips (Balanced default; presets set spots to 2 / 3 / 5).
-- Floating olive **Plan** + pencil when starting location is confirmed, ≥1 transit, ≥1 accommodation, and pacing are set (defaults satisfy this; clears if those are emptied or starting location is edited without re-confirming).
+- **Transit Preferences:** subtitle “Select travel modes”; 2×2 chips — Flights, Trains, Buses, Car Rentals. Selected = lime `#d4ff00` border + lime icon circle + check; unselected = faint border + mint circle + plus. Optional — no defaults; leave blank for no preference.
+- **Accommodation Preferences:** subtitle “Select lodging styles”; chips — Hostels, Airbnb, Hotels. Same select states. Optional — no defaults; leave blank for no preference.
+- **Trip Budget:** section label + subtitle “Day to day activities” (excludes flights/lodging). White card with estimated total (`$X,XXX` CAD), forest slider, scale labels, and tier pills Backpacker / Comfort / Luxury. Slider range and tier amounts scale with trip duration (`per-day × days`; Comfort default).
+- **Daily Pacing:** mint-gray card with “Target spots per day” stepper (1–8, default 3) and single-select Slow / Balanced / Fast chips (Balanced default; presets set spots to 2 / 3 / 5). Stepper also selects the matching chip: 1–2 Slow, 3–4 Balanced, 5–8 Fast.
+- Floating olive **Plan** + pencil when starting location is confirmed and pacing is set (pacing defaults to Balanced; transit/accommodation optional and start empty).
 
 ### 2. My Trips (`my-trip.tsx`)
 - Large "My Trips" title with Planned / Past Trips toggle.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -18,15 +18,12 @@ import { PlanProgressHeader } from "@/components/plan-progress-header";
 import { PlanStartingLocationField } from "@/components/plan-starting-location-field";
 import {
   ACCOMMODATION_OPTIONS,
-  BUDGET_TIERS,
-  DEFAULT_BUDGET,
   DEFAULT_BUDGET_TIER_ID,
   DEFAULT_PACING_ID,
-  DEFAULT_SELECTED_ACCOMMODATION_IDS,
-  DEFAULT_SELECTED_TRANSIT_IDS,
   DEFAULT_SPOTS_PER_DAY,
   DEFAULT_STARTING_LOCATION,
   PACING_SPOTS,
+  pacingIdForSpots,
   TRANSIT_OPTIONS,
 } from "@/constants/plan-how-options";
 import { labelsFromActivityFilterIds } from "@/constants/plan-activity-filters";
@@ -39,11 +36,18 @@ import {
   RESTAURANT_CUISINES,
   RESTAURANT_DINING_STYLES,
 } from "@/constants/plan-restaurant-filters";
+import { tripDayCount } from "@/lib/calendar";
 import {
   GenerateTripError,
   generateTrip,
 } from "@/lib/generate-trip";
 import { saveGeneratedTrip } from "@/lib/generated-trips";
+import {
+  BUDGET_FALLBACK_DAYS,
+  buildBudgetConfig,
+  clampBudgetAmount,
+  tierIdForBudgetAmount,
+} from "@/lib/plan-budget";
 import { bumpPlanSession } from "@/lib/plan-session";
 import type { GenerateTripRequest } from "@/types/trip";
 
@@ -51,11 +55,6 @@ const ALL_DESTINATIONS = [...TRENDING_DESTINATIONS, ...SAVED_DESTINATIONS];
 
 function toggleId(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
-}
-
-function tierIdForBudget(amount: number): string | null {
-  const match = BUDGET_TIERS.find((tier) => tier.amount === amount);
-  return match ? match.id : null;
 }
 
 function splitCsv(value: string | string[] | undefined): string[] {
@@ -106,13 +105,26 @@ export default function PlanHowScreen() {
   /** Default city counts as confirmed until the user edits it. */
   const [startingLocationConfirmed, setStartingLocationConfirmed] =
     useState(true);
-  const [selectedTransitIds, setSelectedTransitIds] = useState<string[]>(
-    DEFAULT_SELECTED_TRANSIT_IDS
-  );
+  const [selectedTransitIds, setSelectedTransitIds] = useState<string[]>([]);
   const [selectedAccommodationIds, setSelectedAccommodationIds] = useState<
     string[]
-  >(DEFAULT_SELECTED_ACCOMMODATION_IDS);
-  const [budget, setBudget] = useState(DEFAULT_BUDGET);
+  >([]);
+
+  const startDateParam =
+    typeof params.startDate === "string" ? params.startDate.trim() : "";
+  const endDateParam =
+    typeof params.endDate === "string" ? params.endDate.trim() : "";
+
+  /** Duration-scaled slider + tier amounts (day-to-day activities only). */
+  const budgetConfig = useMemo(() => {
+    const days =
+      startDateParam.length > 0 && endDateParam.length > 0
+        ? tripDayCount(startDateParam, endDateParam)
+        : BUDGET_FALLBACK_DAYS;
+    return buildBudgetConfig(days);
+  }, [startDateParam, endDateParam]);
+
+  const [budget, setBudget] = useState(budgetConfig.defaultAmount);
   const [selectedBudgetTierId, setSelectedBudgetTierId] = useState<
     string | null
   >(DEFAULT_BUDGET_TIER_ID);
@@ -121,17 +133,26 @@ export default function PlanHowScreen() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
 
+  // Keep lifestyle tier when trip length changes; clamp custom slider values.
+  useEffect(() => {
+    if (selectedBudgetTierId) {
+      const tier = budgetConfig.tiers.find((t) => t.id === selectedBudgetTierId);
+      if (tier) {
+        setBudget(tier.amount);
+        return;
+      }
+    }
+    setBudget((prev) => clampBudgetAmount(prev, budgetConfig));
+    // Only re-sync when the derived range changes (dates), not on every tier tap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedBudgetTierId read intentionally
+  }, [budgetConfig]);
+
   const hasStartingLocation =
     startingLocationConfirmed && startingLocation.trim().length > 0;
-  const hasTransit = selectedTransitIds.length > 0;
-  const hasAccommodation = selectedAccommodationIds.length > 0;
   const hasPacing = selectedPacingId.length > 0;
+  /** Transit / accommodation are optional preferences — empty = no preference. */
   const showNextCta =
-    hasStartingLocation &&
-    hasTransit &&
-    hasAccommodation &&
-    hasPacing &&
-    budget >= 0;
+    hasStartingLocation && hasPacing && budget >= 0;
 
   async function handlePlanPress(): Promise<void> {
     console.log("[PlanHow] Plan pressed", {
@@ -372,13 +393,20 @@ export default function PlanHowScreen() {
 
         <PlanBudgetCard
           budget={budget}
+          min={budgetConfig.min}
+          max={budgetConfig.max}
+          step={budgetConfig.step}
+          midLabel={budgetConfig.mid}
+          tiers={budgetConfig.tiers}
           selectedTierId={selectedBudgetTierId}
           onBudgetChange={(amount) => {
             if (isGenerating) {
               return;
             }
             setBudget(amount);
-            setSelectedBudgetTierId(tierIdForBudget(amount));
+            setSelectedBudgetTierId(
+              tierIdForBudgetAmount(amount, budgetConfig.tiers)
+            );
           }}
           onTierPress={(tierId, amount) => {
             if (isGenerating) {
@@ -397,6 +425,7 @@ export default function PlanHowScreen() {
               return;
             }
             setSpotsPerDay(value);
+            setSelectedPacingId(pacingIdForSpots(value));
           }}
           onPacingPress={(pacingId) => {
             if (isGenerating) {
