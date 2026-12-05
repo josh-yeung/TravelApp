@@ -32,8 +32,8 @@
 ## Current State (Update This!)
 **Last Updated:** December 4, 2026
 **Working On:** Phase 2 — Core Features (Plan What preference depth)
-**Recently Completed:** Plan What — `activityLevels` wired into Gemini city-draft + region-expand prompts (skip/low/med/high → category mix); Phase A UI + validate plumbing; Unsplash POI photo cascade; extended Gemini category allow-list; cuisine prefs as food-in-city; Geoapify >80km reject; multi-city + hardened Gemini stop parsing
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after activity-mix prompt + Unsplash cascade changes
+**Recently Completed:** Plan What sub-filters (landmarks/nightlife/nature/shopping) + no UI defaults (interest all None, chips empty); Surprise Me uses balanced server mix; `activityFilters` → validate → Gemini style line; `activityLevels` mix prompts; Unsplash POI photo cascade; cuisine prefs as food-in-city; Geoapify >80km reject; multi-city + hardened Gemini stop parsing
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after activityFilters + mix prompt changes
 
 ## Roadmap
 ### Phase 1: Foundation

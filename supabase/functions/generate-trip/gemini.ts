@@ -49,7 +49,7 @@ function foodPreferencesLine(request: GenerateTripRequest): string {
   const cuisines = (request.cuisines ?? [])
     .map((c) => c.trim())
     .filter(Boolean)
-    .slice(0, 3);
+    .slice(0, 5);
   const styles = (request.diningStyles ?? [])
     .map((s) => s.trim())
     .filter(Boolean)
@@ -89,11 +89,35 @@ function levelLabel(level: number): string {
 }
 
 /**
+ * Effective interest levels for prompts.
+ * Surprise Me / all-None UI → balanced server defaults (not shown in the UI).
+ */
+function effectiveActivityLevels(
+  request: GenerateTripRequest
+): Record<string, number> {
+  const incoming = request.activityLevels ?? {};
+  const hasAnyInterest = Object.values(incoming).some(
+    (level) => typeof level === "number" && level > 0
+  );
+  if (request.mode === "surprise" || !hasAnyInterest) {
+    return { ...DEFAULT_ACTIVITY_LEVELS };
+  }
+  return {
+    landmarks: 0,
+    restaurants: 0,
+    nightlife: 0,
+    nature: 0,
+    shopping: 0,
+    ...incoming,
+  };
+}
+
+/**
  * Compact interest mix for prompts. Levels redistribute *types* of stops;
  * spotsPerDay remains the hard count.
  */
 function activityMixLine(request: GenerateTripRequest): string {
-  const levels = { ...DEFAULT_ACTIVITY_LEVELS, ...(request.activityLevels ?? {}) };
+  const levels = effectiveActivityLevels(request);
   return Object.keys(ACTIVITY_CATEGORY_MAP)
     .map((key) => {
       const level = levels[key] ?? 1;
@@ -103,9 +127,37 @@ function activityMixLine(request: GenerateTripRequest): string {
     .join("; ");
 }
 
+/**
+ * Style chips inside a family (empty = any). Only for non-skip interests.
+ * Restaurants stay on foodPreferencesLine.
+ */
+function activityFiltersLine(request: GenerateTripRequest): string {
+  const levels = effectiveActivityLevels(request);
+  const filters = request.activityFilters ?? {};
+  const parts: string[] = [];
+  for (const key of Object.keys(ACTIVITY_CATEGORY_MAP)) {
+    if (key === "restaurants") {
+      continue;
+    }
+    if ((levels[key] ?? 0) <= 0) {
+      continue;
+    }
+    const labels = (filters[key] ?? [])
+      .map((label) => label.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+    if (labels.length === 0) {
+      parts.push(`${key}: any style`);
+    } else {
+      parts.push(`${key}: prefer ${labels.join(", ")}`);
+    }
+  }
+  return parts.length > 0 ? parts.join("; ") : "no sub-filter bias";
+}
+
 /** One-line bias for region city picks when a family is High. */
 function activityRegionBiasLine(request: GenerateTripRequest): string {
-  const levels = { ...DEFAULT_ACTIVITY_LEVELS, ...(request.activityLevels ?? {}) };
+  const levels = effectiveActivityLevels(request);
   const highs: string[] = [];
   if ((levels.landmarks ?? 0) >= 3) highs.push("landmark/museum-rich cities");
   if ((levels.restaurants ?? 0) >= 3) highs.push("strong local food scenes");
@@ -577,11 +629,12 @@ Spots/day: ${request.spotsPerDay} (max ${totalStops} stops total for this city)
 Budget vibe USD: ${request.budget}
 Food preferences (restaurants/cafes ONLY — cuisine is food style in this city, NOT a country to visit): ${foodPreferencesLine(request)}
 Activity mix (redistribute stop TYPES; keep ~${request.spotsPerDay}/day count): ${activityMixLine(request)}
+Activity style filters (bias within non-skip families; empty = any): ${activityFiltersLine(request)}
 
 Schema:
 {"destinationLabel":"string","stops":[{"name":"string","address":"string|null","category":"string","day":1,"approxTime":"10:00"}]}
 
-Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Landmark|Cafe|Museum|Park|Restaurant|Bar|Mall|Market|Beach (pick the closest match); activity mix — skip = do not use that family's categories; low = sparse (at most ~1 stop every few days); med = normal share; high = lean hard into that family when choosing stops; if all non-skip interests conflict with spots/day, prefer high over med over low.`;
+Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Landmark|Cafe|Museum|Park|Restaurant|Bar|Mall|Market|Beach (pick the closest match); activity mix — skip = do not use that family's categories; low = sparse (at most ~1 stop every few days); med = normal share; high = lean hard into that family when choosing stops; if all non-skip interests conflict with spots/day, prefer high over med over low; style filters only refine places inside an included family (e.g. landmarks prefer Museums vs Historic sites).`;
 }
 
 async function generateCitySegmentStops(

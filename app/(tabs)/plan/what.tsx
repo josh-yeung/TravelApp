@@ -13,8 +13,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PlanActivityInterestLevel } from "@/components/plan-activity-interest-level";
 import { PlanActivityRow } from "@/components/plan-activity-row";
+import { PlanActivitySubfilters } from "@/components/plan-activity-subfilters";
 import { PlanProgressHeader } from "@/components/plan-progress-header";
 import { PlanRestaurantFilters } from "@/components/plan-restaurant-filters";
+import {
+  createEmptyActivityFilterSelections,
+  serializeActivityFilterParam,
+} from "@/constants/plan-activity-filters";
 import {
   PLAN_ACTIVITIES,
   createDefaultActivityLevels,
@@ -55,6 +60,9 @@ export default function PlanWhatScreen() {
   const [activityLevels, setActivityLevels] = useState(
     createDefaultActivityLevels
   );
+  const [activityFilters, setActivityFilters] = useState(
+    createEmptyActivityFilterSelections
+  );
   const [selectedCuisineIds, setSelectedCuisineIds] = useState<string[]>(
     DEFAULT_SELECTED_CUISINE_IDS
   );
@@ -66,6 +74,13 @@ export default function PlanWhatScreen() {
 
   const setLevel = (activityId: string, level: ActivityInterestLevel) => {
     setActivityLevels((prev) => ({ ...prev, [activityId]: level }));
+  };
+
+  const toggleActivityFilter = (activityId: string, filterId: string) => {
+    setActivityFilters((prev) => ({
+      ...prev,
+      [activityId]: toggleId(prev[activityId] ?? [], filterId),
+    }));
   };
 
   return (
@@ -128,6 +143,8 @@ export default function PlanWhatScreen() {
             {PLAN_ACTIVITIES.map((activity) => {
               const expanded = expandedActivityId === activity.id;
               const isRestaurants = activity.id === "restaurants";
+              const interest = activityLevels[activity.id] ?? 0;
+              const showSubfilters = expanded && interest > 0;
 
               return (
                 <View key={activity.id} className="w-full gap-4">
@@ -143,10 +160,10 @@ export default function PlanWhatScreen() {
                   {expanded ? (
                     <View className="w-full gap-4">
                       <PlanActivityInterestLevel
-                        value={activityLevels[activity.id] ?? 0}
+                        value={interest}
                         onChange={(level) => setLevel(activity.id, level)}
                       />
-                      {isRestaurants ? (
+                      {showSubfilters && isRestaurants ? (
                         <PlanRestaurantFilters
                           selectedCuisineIds={selectedCuisineIds}
                           selectedDiningStyleIds={selectedDiningStyleIds}
@@ -157,6 +174,15 @@ export default function PlanWhatScreen() {
                             setSelectedDiningStyleIds((prev) =>
                               toggleId(prev, id)
                             )
+                          }
+                        />
+                      ) : null}
+                      {showSubfilters && !isRestaurants ? (
+                        <PlanActivitySubfilters
+                          activityId={activity.id}
+                          selectedIds={activityFilters[activity.id] ?? []}
+                          onToggle={(id) =>
+                            toggleActivityFilter(activity.id, id)
                           }
                         />
                       ) : null}
@@ -207,6 +233,18 @@ export default function PlanWhatScreen() {
                     endDate: typeof endDate === "string" ? endDate : "",
                     cuisines: selectedCuisineIds.join(","),
                     diningStyles: selectedDiningStyleIds.join(","),
+                    landmarkFilters: serializeActivityFilterParam(
+                      activityFilters.landmarks ?? []
+                    ),
+                    nightlifeFilters: serializeActivityFilterParam(
+                      activityFilters.nightlife ?? []
+                    ),
+                    natureFilters: serializeActivityFilterParam(
+                      activityFilters.nature ?? []
+                    ),
+                    shoppingFilters: serializeActivityFilterParam(
+                      activityFilters.shopping ?? []
+                    ),
                     activityLevels: serializeActivityLevels(activityLevels),
                     mode: showNextCta ? "next" : "surprise",
                   },

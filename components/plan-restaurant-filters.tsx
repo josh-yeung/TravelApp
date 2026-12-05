@@ -46,9 +46,7 @@ export function PlanRestaurantFilters({
             <View key={cuisine.id} style={{ width: "48%" }}>
               <PlanFilterChip
                 label={cuisine.label}
-                icon={cuisine.icon}
-                iconWidth={cuisine.iconWidth}
-                iconHeight={cuisine.iconHeight}
+                ionicon={cuisine.icon}
                 selected={selectedCuisineIds.includes(cuisine.id)}
                 onPress={() => onToggleCuisine(cuisine.id)}
               />

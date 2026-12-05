@@ -44,6 +44,8 @@ export interface GenerateTripRequest {
   diningStyles?: string[];
   /** Per-activity interest 0–3 from Plan What (wired into Gemini mix prompts). */
   activityLevels?: Record<string, number>;
+  /** Sub-filter labels per activity (landmarks / nightlife / nature / shopping). */
+  activityFilters?: Record<string, string[]>;
   mode?: string;
   startingLocation: string;
   transitIds: string[];

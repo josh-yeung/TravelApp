@@ -67,11 +67,12 @@ export function parseGenerateTripRequest(body: unknown): GenerateTripRequest {
     destinations: raw.destinations.map((d) => d.trim()).filter(Boolean),
     startDate: raw.startDate,
     endDate: clamped.endDate,
-    cuisines: isStringArray(raw.cuisines) ? raw.cuisines.slice(0, 5) : undefined,
+    cuisines: isStringArray(raw.cuisines) ? raw.cuisines.slice(0, 8) : undefined,
     diningStyles: isStringArray(raw.diningStyles)
       ? raw.diningStyles.slice(0, 5)
       : undefined,
     activityLevels: parseActivityLevels(raw.activityLevels),
+    activityFilters: parseActivityFilters(raw.activityFilters),
     mode: typeof raw.mode === "string" ? raw.mode : undefined,
     startingLocation: raw.startingLocation.trim(),
     transitIds: raw.transitIds.slice(0, 4),
@@ -104,6 +105,37 @@ function parseActivityLevels(
       continue;
     }
     result[key] = Math.min(3, Math.max(0, Math.floor(rawLevel)));
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+/** Allow-listed activity keys; labels capped per family. */
+function parseActivityFilters(
+  value: unknown
+): Record<string, string[]> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const allowed = new Set([
+    "landmarks",
+    "nightlife",
+    "nature",
+    "shopping",
+  ]);
+  const result: Record<string, string[]> = {};
+  for (const [key, rawList] of Object.entries(
+    value as Record<string, unknown>
+  )) {
+    if (!allowed.has(key) || !isStringArray(rawList)) {
+      continue;
+    }
+    const cleaned = rawList
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, 6);
+    if (cleaned.length > 0) {
+      result[key] = cleaned;
+    }
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }

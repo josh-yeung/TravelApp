@@ -31,6 +31,7 @@ import {
   PACING_SPOTS,
   TRANSIT_OPTIONS,
 } from "@/constants/plan-how-options";
+import { labelsFromActivityFilterIds } from "@/constants/plan-activity-filters";
 import { parseActivityLevelsCsv } from "@/constants/plan-activities";
 import {
   SAVED_DESTINATIONS,
@@ -98,6 +99,10 @@ export default function PlanHowScreen() {
     endDate?: string;
     cuisines?: string;
     diningStyles?: string;
+    landmarkFilters?: string;
+    nightlifeFilters?: string;
+    natureFilters?: string;
+    shoppingFilters?: string;
     activityLevels?: string;
     mode?: string;
   }>();
@@ -178,6 +183,33 @@ export default function PlanHowScreen() {
         ? parseActivityLevelsCsv(activityLevelsRaw)
         : undefined;
 
+    const activityFilters: Record<string, string[]> = {};
+    const landmarkIds = splitCsv(params.landmarkFilters);
+    const nightlifeIds = splitCsv(params.nightlifeFilters);
+    const natureIds = splitCsv(params.natureFilters);
+    const shoppingIds = splitCsv(params.shoppingFilters);
+    if (landmarkIds.length > 0) {
+      activityFilters.landmarks = labelsFromActivityFilterIds(
+        "landmarks",
+        landmarkIds
+      );
+    }
+    if (nightlifeIds.length > 0) {
+      activityFilters.nightlife = labelsFromActivityFilterIds(
+        "nightlife",
+        nightlifeIds
+      );
+    }
+    if (natureIds.length > 0) {
+      activityFilters.nature = labelsFromActivityFilterIds("nature", natureIds);
+    }
+    if (shoppingIds.length > 0) {
+      activityFilters.shopping = labelsFromActivityFilterIds(
+        "shopping",
+        shoppingIds
+      );
+    }
+
     const request: GenerateTripRequest = {
       destinations: destinationNamesFromIds(destinationIds),
       startDate,
@@ -185,6 +217,8 @@ export default function PlanHowScreen() {
       cuisines: labelsFromIds(cuisineIds, RESTAURANT_CUISINES),
       diningStyles: labelsFromIds(diningStyleIds, RESTAURANT_DINING_STYLES),
       activityLevels,
+      activityFilters:
+        Object.keys(activityFilters).length > 0 ? activityFilters : undefined,
       mode,
       startingLocation: startingLocation.trim(),
       transitIds: selectedTransitIds,

@@ -61,17 +61,17 @@ export const PLAN_ACTIVITIES: PlanActivity[] = [
   },
 ];
 
-/** Mild defaults; restaurants slightly higher to keep the food-first bias. */
+/** All None — user opts in; Surprise Me uses balanced mix on the server. */
 export function createDefaultActivityLevels(): Record<
   string,
   ActivityInterestLevel
 > {
   return {
-    landmarks: 1,
-    restaurants: 2,
-    nightlife: 1,
-    nature: 1,
-    shopping: 1,
+    landmarks: 0,
+    restaurants: 0,
+    nightlife: 0,
+    nature: 0,
+    shopping: 0,
   };
 }
 

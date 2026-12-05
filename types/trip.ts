@@ -71,6 +71,11 @@ export interface GenerateTripRequest {
    * (landmarks / restaurants / nightlife / nature / shopping).
    */
   activityLevels?: Record<string, number>;
+  /**
+   * Sub-filter labels per activity id (landmarks / nightlife / nature / shopping).
+   * Empty or omitted family = any style once interest > 0.
+   */
+  activityFilters?: Record<string, string[]>;
   mode?: string;
   startingLocation: string;
   transitIds: string[];
