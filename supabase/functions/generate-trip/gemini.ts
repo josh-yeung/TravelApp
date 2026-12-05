@@ -64,6 +64,60 @@ function foodPreferencesLine(request: GenerateTripRequest): string {
   return parts.length > 0 ? parts.join("; ") : "any local food";
 }
 
+/** Plan What activity keys → Gemini stop category families. */
+const ACTIVITY_CATEGORY_MAP: Record<string, string> = {
+  landmarks: "Landmark, Museum, Attraction",
+  restaurants: "Restaurant, Cafe",
+  nightlife: "Bar",
+  nature: "Park, Beach",
+  shopping: "Mall, Market",
+};
+
+const DEFAULT_ACTIVITY_LEVELS: Record<string, number> = {
+  landmarks: 1,
+  restaurants: 2,
+  nightlife: 1,
+  nature: 1,
+  shopping: 1,
+};
+
+function levelLabel(level: number): string {
+  if (level <= 0) return "skip";
+  if (level === 1) return "low";
+  if (level === 2) return "med";
+  return "high";
+}
+
+/**
+ * Compact interest mix for prompts. Levels redistribute *types* of stops;
+ * spotsPerDay remains the hard count.
+ */
+function activityMixLine(request: GenerateTripRequest): string {
+  const levels = { ...DEFAULT_ACTIVITY_LEVELS, ...(request.activityLevels ?? {}) };
+  return Object.keys(ACTIVITY_CATEGORY_MAP)
+    .map((key) => {
+      const level = levels[key] ?? 1;
+      const cats = ACTIVITY_CATEGORY_MAP[key];
+      return `${key}=${levelLabel(level)} → ${cats}`;
+    })
+    .join("; ");
+}
+
+/** One-line bias for region city picks when a family is High. */
+function activityRegionBiasLine(request: GenerateTripRequest): string {
+  const levels = { ...DEFAULT_ACTIVITY_LEVELS, ...(request.activityLevels ?? {}) };
+  const highs: string[] = [];
+  if ((levels.landmarks ?? 0) >= 3) highs.push("landmark/museum-rich cities");
+  if ((levels.restaurants ?? 0) >= 3) highs.push("strong local food scenes");
+  if ((levels.nightlife ?? 0) >= 3) highs.push("lively nightlife cities");
+  if ((levels.nature ?? 0) >= 3) highs.push("parks, coast, or outdoor access");
+  if ((levels.shopping ?? 0) >= 3) highs.push("market or shopping districts");
+  if (highs.length === 0) {
+    return "no extra city-type bias";
+  }
+  return `prefer cities with: ${highs.join("; ")}`;
+}
+
 function extractJsonText(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
@@ -230,12 +284,13 @@ Pick exactly ${count} distinct real cities that form a logistically sound route.
 Start near traveler origin when sensible: ${request.startingLocation}
 Budget vibe USD: ${request.budget}
 Food preferences (optional bias for foodie cities INSIDE ${region} only — cuisine is food style, NOT a country to visit): ${foodPreferencesLine(request)}
+Activity interest bias (optional): ${activityRegionBiasLine(request)}
 Trip days available for this region share: about ${count} city stops max.
 
 Schema:
 {"cities":[{"name":"string","reason":"short"}]}
 
-Rules: real cities only; every city must be geographically inside ${region}; never pick cities in other regions/countries because of cuisine (e.g. "French" does NOT mean France); order by sensible travel geography (minimize backtracking); no duplicates.`;
+Rules: real cities only; every city must be geographically inside ${region}; never pick cities in other regions/countries because of cuisine (e.g. "French" does NOT mean France); order by sensible travel geography (minimize backtracking); no duplicates; activity bias only ranks cities still inside ${region}.`;
 
   try {
     const parsed = await callGeminiJson(apiKey, prompt, LIGHT_JSON_MAX_TOKENS);
@@ -521,11 +576,12 @@ Segment days: ${dayCount} (use day numbers 1..${dayCount} only for THIS city)
 Spots/day: ${request.spotsPerDay} (max ${totalStops} stops total for this city)
 Budget vibe USD: ${request.budget}
 Food preferences (restaurants/cafes ONLY — cuisine is food style in this city, NOT a country to visit): ${foodPreferencesLine(request)}
+Activity mix (redistribute stop TYPES; keep ~${request.spotsPerDay}/day count): ${activityMixLine(request)}
 
 Schema:
 {"destinationLabel":"string","stops":[{"name":"string","address":"string|null","category":"string","day":1,"approxTime":"10:00"}]}
 
-Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Landmark|Cafe|Museum|Park|Restaurant|Bar|Mall|Market|Beach (pick the closest match).`;
+Rules: every stop must be a real place physically located in ${city}; never suggest places in other cities or countries (e.g. "French" cuisine means French-style food in ${city}, NOT landmarks in France); short names; day 1..${dayCount} as numbers (not strings); address string or null; exactly ~${request.spotsPerDay}/day; categories Attraction|Landmark|Cafe|Museum|Park|Restaurant|Bar|Mall|Market|Beach (pick the closest match); activity mix — skip = do not use that family's categories; low = sparse (at most ~1 stop every few days); med = normal share; high = lean hard into that family when choosing stops; if all non-skip interests conflict with spots/day, prefer high over med over low.`;
 }
 
 async function generateCitySegmentStops(

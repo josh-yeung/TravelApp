@@ -42,7 +42,7 @@ export interface GenerateTripRequest {
   endDate: string;
   cuisines?: string[];
   diningStyles?: string[];
-  /** Per-activity interest 0–3 from Plan What (prompt wiring = later phase). */
+  /** Per-activity interest 0–3 from Plan What (wired into Gemini mix prompts). */
   activityLevels?: Record<string, number>;
   mode?: string;
   startingLocation: string;
