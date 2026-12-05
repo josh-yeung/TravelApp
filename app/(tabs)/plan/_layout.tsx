@@ -24,7 +24,6 @@ export default function PlanStackLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="when" />
       <Stack.Screen name="what" />
-      <Stack.Screen name="what-saved" />
       <Stack.Screen name="how" />
     </Stack>
   );

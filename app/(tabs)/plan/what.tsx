@@ -16,6 +16,7 @@ import { PlanActivityRow } from "@/components/plan-activity-row";
 import { PlanActivitySubfilters } from "@/components/plan-activity-subfilters";
 import { PlanProgressHeader } from "@/components/plan-progress-header";
 import { PlanRestaurantFilters } from "@/components/plan-restaurant-filters";
+import { PlanWhatSavedPanel } from "@/components/plan-what-saved-panel";
 import {
   createEmptyActivityFilterSelections,
   serializeActivityFilterParam,
@@ -54,6 +55,8 @@ export default function PlanWhatScreen() {
     endDate?: string;
   }>();
 
+  const [showSaved, setShowSaved] = useState(false);
+  const [savedQuery, setSavedQuery] = useState("");
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(
     null
   );
@@ -101,13 +104,16 @@ export default function PlanWhatScreen() {
             paddingTop: 8,
           }}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <Text className="pb-2 text-5xl font-poppins-bold text-[#181c1d] tracking-tighter leading-[48px]">
             What?
           </Text>
 
           <Pressable
-            className="h-[90px] w-full flex-row items-center justify-center gap-1 rounded-[32px] bg-white"
+            className={`h-[90px] w-full flex-row items-center justify-center gap-1 rounded-[32px] ${
+              showSaved ? "bg-[#edf8f4]" : "bg-white"
+            }`}
             style={{
               shadowColor: "#44655A",
               shadowOffset: { width: 0, height: 10 },
@@ -115,19 +121,7 @@ export default function PlanWhatScreen() {
               shadowRadius: 20,
               elevation: 2,
             }}
-            onPress={() => {
-              runOnce(() => {
-                router.push({
-                  pathname: "/plan/what-saved",
-                  params: {
-                    destinations:
-                      typeof destinations === "string" ? destinations : "",
-                    startDate: typeof startDate === "string" ? startDate : "",
-                    endDate: typeof endDate === "string" ? endDate : "",
-                  },
-                });
-              });
-            }}
+            onPress={() => setShowSaved((prev) => !prev)}
           >
             <Image
               source={ICON_BOOKMARK}
@@ -139,59 +133,68 @@ export default function PlanWhatScreen() {
             </Text>
           </Pressable>
 
-          <View className="w-full gap-4">
-            {PLAN_ACTIVITIES.map((activity) => {
-              const expanded = expandedActivityId === activity.id;
-              const isRestaurants = activity.id === "restaurants";
-              const interest = activityLevels[activity.id] ?? 0;
-              const showSubfilters = expanded && interest > 0;
+          {showSaved ? (
+            <PlanWhatSavedPanel
+              query={savedQuery}
+              onQueryChange={setSavedQuery}
+            />
+          ) : (
+            <View className="w-full gap-4">
+              {PLAN_ACTIVITIES.map((activity) => {
+                const expanded = expandedActivityId === activity.id;
+                const isRestaurants = activity.id === "restaurants";
+                const interest = activityLevels[activity.id] ?? 0;
+                const showSubfilters = expanded && interest > 0;
 
-              return (
-                <View key={activity.id} className="w-full gap-4">
-                  <PlanActivityRow
-                    activity={activity}
-                    expanded={expanded}
-                    onPress={() => {
-                      setExpandedActivityId((prev) =>
-                        prev === activity.id ? null : activity.id
-                      );
-                    }}
-                  />
-                  {expanded ? (
-                    <View className="w-full gap-4">
-                      <PlanActivityInterestLevel
-                        value={interest}
-                        onChange={(level) => setLevel(activity.id, level)}
-                      />
-                      {showSubfilters && isRestaurants ? (
-                        <PlanRestaurantFilters
-                          selectedCuisineIds={selectedCuisineIds}
-                          selectedDiningStyleIds={selectedDiningStyleIds}
-                          onToggleCuisine={(id) =>
-                            setSelectedCuisineIds((prev) => toggleId(prev, id))
-                          }
-                          onToggleDiningStyle={(id) =>
-                            setSelectedDiningStyleIds((prev) =>
-                              toggleId(prev, id)
-                            )
-                          }
+                return (
+                  <View key={activity.id} className="w-full gap-4">
+                    <PlanActivityRow
+                      activity={activity}
+                      expanded={expanded}
+                      onPress={() => {
+                        setExpandedActivityId((prev) =>
+                          prev === activity.id ? null : activity.id
+                        );
+                      }}
+                    />
+                    {expanded ? (
+                      <View className="w-full gap-4">
+                        <PlanActivityInterestLevel
+                          value={interest}
+                          onChange={(level) => setLevel(activity.id, level)}
                         />
-                      ) : null}
-                      {showSubfilters && !isRestaurants ? (
-                        <PlanActivitySubfilters
-                          activityId={activity.id}
-                          selectedIds={activityFilters[activity.id] ?? []}
-                          onToggle={(id) =>
-                            toggleActivityFilter(activity.id, id)
-                          }
-                        />
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
+                        {showSubfilters && isRestaurants ? (
+                          <PlanRestaurantFilters
+                            selectedCuisineIds={selectedCuisineIds}
+                            selectedDiningStyleIds={selectedDiningStyleIds}
+                            onToggleCuisine={(id) =>
+                              setSelectedCuisineIds((prev) =>
+                                toggleId(prev, id)
+                              )
+                            }
+                            onToggleDiningStyle={(id) =>
+                              setSelectedDiningStyleIds((prev) =>
+                                toggleId(prev, id)
+                              )
+                            }
+                          />
+                        ) : null}
+                        {showSubfilters && !isRestaurants ? (
+                          <PlanActivitySubfilters
+                            activityId={activity.id}
+                            selectedIds={activityFilters[activity.id] ?? []}
+                            onToggle={(id) =>
+                              toggleActivityFilter(activity.id, id)
+                            }
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          )}
         </ScrollView>
 
         <LinearGradient

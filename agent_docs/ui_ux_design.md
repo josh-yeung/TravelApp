@@ -55,8 +55,8 @@
 
 ### 1d. Plan — What? (`(tabs)/plan/what.tsx`)
 - Nested under Plan tab (floating tab dock stays). Progress: WHAT olive; circular **back** returns to When.
-- Large **What?** title; featured white **Saved** card (bookmark + forest label) → `/plan/what-saved`.
-- Activity rows: Landmarks / Restaurants / Nightlife / Nature / Shopping — mint icon circle, label, chevron. Any row expands (single-open accordion): olive header + chevron up.
+- Large **What?** title; featured **Saved** pill (bookmark + forest label). Tap toggles in place (no new screen): active mint `#edf8f4` shows search + mock saved places; inactive white shows activity accordion. Tap again to return to activities.
+- Activity rows (when Saved off): Landmarks / Restaurants / Nightlife / Nature / Shopping — mint icon circle, label, chevron. Any row expands (single-open accordion): olive header + chevron up.
 - Expanded panel: **Interest** segmented chips None / Low / Med / High (selected = olive + white text). Defaults: all **None** (no silent bias).
 - When interest > 0, show style chips (multi-select; empty = any style). Lime `#d4ff00` border + check when selected, faint border + plus when not. Chip tap does **not** auto-bump interest.
   - **Landmarks:** Museums, Iconic sights, Historic sites
@@ -66,11 +66,7 @@
   - **Restaurants:** Cuisines 2-col wrap (French / Italian / Japanese / English / Mexican / Thai / Indian / Chinese / Mediterranean / American / Korean / Spanish; Ionicons) + Dining Styles (Fine Dining / Local Favourites / Rooftop) — no defaults
 - Floating olive CTA: **Next** + arrow when any activity interest > None; **Surprise Me** + wand when all are None (server applies balanced mix). Passes `activityLevels` CSV + cuisine/dining + landmark/nightlife/nature/shopping filter params to How.
 
-### 1e. Plan — What Saved (`(tabs)/plan/what-saved.tsx`)
-- Same WHAT progress + back. Active mint `#edf8f4` Saved pill; search filters mock saved places.
-- Section **SAVED** + place cards (thumb, name, city) — Louvre, Eiffel Tower, Notre Dame, Arc de Triomphe stubs.
-
-### 1f. Plan — How? (`(tabs)/plan/how.tsx`)
+### 1e. Plan — How? (`(tabs)/plan/how.tsx`)
 - Progress: HOW olive; circular **back** returns to What.
 - Large **How?** title. Scroll continues past accommodation into budget + pacing.
 - **Starting Location:** forest uppercase label + “Use Current Location” GPS stub; white pill with house icon + editable city text (default Toronto, Canada).

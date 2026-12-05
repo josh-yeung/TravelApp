@@ -1,12 +1,17 @@
 import { View, Text, Pressable, type ImageSourcePropType } from "react-native";
 import { Image } from "expo-image";
 
-import type { PlanDestination } from "@/constants/plan-destinations";
-
 const ICON_CHECK = require("../assets/images/plan/check.svg") as ImageSourcePropType;
 
+/** Shared shape for Where destinations and What saved places. */
+export interface PlanPlaceCardData {
+  name: string;
+  region: string;
+  image: ImageSourcePropType;
+}
+
 interface PlanDestinationCardProps {
-  destination: PlanDestination;
+  destination: PlanPlaceCardData;
   selected: boolean;
   onPress: () => void;
 }
