@@ -31,9 +31,9 @@
 
 ## Current State (Update This!)
 **Last Updated:** December 4, 2026
-**Working On:** Phase 2 — Core Features (Plan What preference depth)
-**Recently Completed:** Plan What Saved is in-place toggle (search + mock places; no `/what-saved` route); sub-filters + no UI defaults; Surprise Me balanced server mix; `activityFilters` / `activityLevels` → Gemini; Unsplash POI photo cascade; cuisine prefs as food-in-city; Geoapify >80km reject; multi-city + hardened Gemini stop parsing
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; redeploy `generate-trip` after activityFilters + mix prompt changes
+**Working On:** Phase 2 — Core Features (Plan How starting location)
+**Recently Completed:** Plan How starting location — Geoapify autocomplete + GPS via `geocode-place` Edge Function + `expo-location`; Plan What Saved in-place toggle; Surprise Me balanced mix; `activityFilters` / `activityLevels` → Gemini; Unsplash POI cascade; cuisine prefs; Geoapify >80km reject; multi-city parsing
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; deploy `geocode-place` (and redeploy `generate-trip` if activityFilters/mix not live yet)
 
 ## Roadmap
 ### Phase 1: Foundation

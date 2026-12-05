@@ -69,12 +69,12 @@
 ### 1e. Plan — How? (`(tabs)/plan/how.tsx`)
 - Progress: HOW olive; circular **back** returns to What.
 - Large **How?** title. Scroll continues past accommodation into budget + pacing.
-- **Starting Location:** forest uppercase label + “Use Current Location” GPS stub; white pill with house icon + editable city text (default Toronto, Canada).
+- **Starting Location:** forest uppercase label + “Use Current Location” (expo-location → Geoapify reverse via `geocode-place`); white pill with house icon + typed city with Geoapify autocomplete dropdown. Plan requires a confirmed place (picked suggestion, GPS, or untouched default Toronto, Canada).
 - **Transit Preferences:** subtitle “Select travel modes”; 2×2 chips — Flights, Trains, Buses, Car Rentals. Selected = lime `#d4ff00` border + lime icon circle + check; unselected = faint border + mint circle + plus. Defaults: Flights, Trains.
 - **Accommodation Preferences:** subtitle “Select lodging styles”; chips — Hostels, Airbnb, Hotels. Same select states. Defaults: Airbnb, Hotels.
 - **Trip Budget:** white card with estimated total (`$X,XXX` CAD), forest slider `$500`–`$5,000` (default `$2,000`), scale labels, and tier pills Backpacker / Comfort / Luxury (Comfort selected by default).
 - **Daily Pacing:** mint-gray card with “Target spots per day” stepper (1–8, default 3) and single-select Slow / Balanced / Fast chips (Balanced default; presets set spots to 2 / 3 / 5).
-- Floating olive **Plan** + pencil when starting location, ≥1 transit, ≥1 accommodation, and pacing are set (defaults satisfy this; clears if those are emptied). Stub until itinerary generation.
+- Floating olive **Plan** + pencil when starting location is confirmed, ≥1 transit, ≥1 accommodation, and pacing are set (defaults satisfy this; clears if those are emptied or starting location is edited without re-confirming).
 
 ### 2. My Trips (`my-trip.tsx`)
 - Large "My Trips" title with Planned / Past Trips toggle.

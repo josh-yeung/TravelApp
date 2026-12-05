@@ -4,11 +4,8 @@ import {
   Text,
   ScrollView,
   Pressable,
-  TextInput,
   ActivityIndicator,
-  type ImageSourcePropType,
 } from "react-native";
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,6 +15,7 @@ import { PlanBudgetCard } from "@/components/plan-budget-card";
 import { PlanDailyPacingCard } from "@/components/plan-daily-pacing-card";
 import { PlanHowOptionChip } from "@/components/plan-how-option-chip";
 import { PlanProgressHeader } from "@/components/plan-progress-header";
+import { PlanStartingLocationField } from "@/components/plan-starting-location-field";
 import {
   ACCOMMODATION_OPTIONS,
   BUDGET_TIERS,
@@ -48,11 +46,6 @@ import {
 import { saveGeneratedTrip } from "@/lib/generated-trips";
 import { bumpPlanSession } from "@/lib/plan-session";
 import type { GenerateTripRequest } from "@/types/trip";
-
-const ICON_GPS =
-  require("../../../assets/images/plan/how/gps.svg") as ImageSourcePropType;
-const ICON_HOUSE =
-  require("../../../assets/images/plan/how/house.svg") as ImageSourcePropType;
 
 const ALL_DESTINATIONS = [...TRENDING_DESTINATIONS, ...SAVED_DESTINATIONS];
 
@@ -110,6 +103,9 @@ export default function PlanHowScreen() {
   const [startingLocation, setStartingLocation] = useState(
     DEFAULT_STARTING_LOCATION
   );
+  /** Default city counts as confirmed until the user edits it. */
+  const [startingLocationConfirmed, setStartingLocationConfirmed] =
+    useState(true);
   const [selectedTransitIds, setSelectedTransitIds] = useState<string[]>(
     DEFAULT_SELECTED_TRANSIT_IDS
   );
@@ -125,7 +121,8 @@ export default function PlanHowScreen() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
 
-  const hasStartingLocation = startingLocation.trim().length > 0;
+  const hasStartingLocation =
+    startingLocationConfirmed && startingLocation.trim().length > 0;
   const hasTransit = selectedTransitIds.length > 0;
   const hasAccommodation = selectedAccommodationIds.length > 0;
   const hasPacing = selectedPacingId.length > 0;
@@ -168,6 +165,17 @@ export default function PlanHowScreen() {
         destinationIds,
         startDate,
         endDate,
+      });
+      setPlanError(message);
+      return;
+    }
+
+    if (!startingLocationConfirmed || startingLocation.trim().length === 0) {
+      const message =
+        "Confirm a starting location — pick a suggestion or use current location.";
+      console.log("[PlanHow] Validation failed — starting location", {
+        startingLocation,
+        startingLocationConfirmed,
       });
       setPlanError(message);
       return;
@@ -292,55 +300,17 @@ export default function PlanHowScreen() {
           How?
         </Text>
 
-        <View className="w-full gap-2 pt-4">
-          <View className="w-full flex-row items-center justify-between">
-            <Text className="text-xs font-poppins-bold uppercase tracking-[0.6px] text-[#44655a] leading-4">
-              Starting Location
-            </Text>
-            <Pressable
-              className="flex-row items-center gap-1"
-              onPress={() => {
-                // Stub — geolocation later
-              }}
-            >
-              <Image
-                source={ICON_GPS}
-                style={{ width: 14.6, height: 14.6 }}
-                contentFit="contain"
-              />
-              <Text className="text-xs font-poppins-semibold text-[#44655a] leading-4">
-                Use Current Location
-              </Text>
-            </Pressable>
-          </View>
-
-          <View
-            className="w-full flex-row items-center gap-3 rounded-pill bg-white p-[14px]"
-            style={{
-              shadowColor: "#44655A",
-              shadowOffset: { width: 0, height: 10 },
-              shadowOpacity: 0.04,
-              shadowRadius: 10,
-              elevation: 2,
-            }}
-          >
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-[rgba(196,232,217,0.4)]">
-              <Image
-                source={ICON_HOUSE}
-                style={{ width: 18.75, height: 19.5 }}
-                contentFit="contain"
-              />
-            </View>
-            <TextInput
-              value={startingLocation}
-              onChangeText={setStartingLocation}
-              className="min-w-0 flex-1 text-sm font-poppins text-[#181c1d] leading-5"
-              placeholder="City, Country"
-              placeholderTextColor="#444932"
-              editable={!isGenerating}
-            />
-          </View>
-        </View>
+        <PlanStartingLocationField
+          value={startingLocation}
+          confirmed={startingLocationConfirmed}
+          disabled={isGenerating}
+          onChangeText={setStartingLocation}
+          onClearConfirmation={() => setStartingLocationConfirmed(false)}
+          onSelectPlace={(place) => {
+            setStartingLocation(place.formatted);
+            setStartingLocationConfirmed(true);
+          }}
+        />
 
         <View className="w-full gap-1.5 pt-4">
           <Text className="text-xs font-poppins-bold uppercase tracking-[0.6px] text-[#44655a] leading-4">

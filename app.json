@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.joshyeung.TravelApp"
+      "bundleIdentifier": "com.joshyeung.TravelApp",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "TravelApp uses your location to set your trip starting point."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +22,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.joshyeung.TravelApp"
+      "package": "com.joshyeung.TravelApp",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -42,6 +49,12 @@
       ],
       "expo-font",
       "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TravelApp uses your location to set your trip starting point."
+        }
+      ],
       "@rnmapbox/maps"
     ],
     "experiments": {
