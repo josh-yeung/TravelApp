@@ -274,12 +274,6 @@ export function PlanStartingLocationField({
           {fieldError}
         </Text>
       ) : null}
-
-      {!confirmed && value.trim().length >= MIN_QUERY_LENGTH && !isSearching ? (
-        <Text className="text-xs font-poppins text-[#444932] leading-4">
-          Pick a suggestion to confirm this location.
-        </Text>
-      ) : null}
     </View>
   );
 }
