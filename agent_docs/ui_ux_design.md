@@ -32,7 +32,7 @@
 ### 1. Explore Home (`(tabs)/explore/index.tsx`)
 - Nested Explore stack (floating dock stays). Bookmark → `/saved` (Saved Places); profile → `/profile`.
 - **Search Bar:** White pill, olive placeholder “Search Destination”, search icon.
-- Destination carousels: Popular (featured) / Europe / Asia. Tapping **Paris** (`paris-popular`) → `/explore/city/paris-popular`.
+- Destination carousels: Popular (featured) / Europe / Asia. Canonical destination ids (`paris`, `tokyo`, …) shared with Plan. Tapping **Paris** (`paris`) → `/explore/city/paris`.
 - **Bottom Navigation:** 3-tab light floating dock — Explore / Plan / Trips. White translucent pill, thin black border; active tab uses a forest-green pill behind the icon.
 
 ### 1a. Explore City (`(tabs)/explore/city/[id].tsx`)

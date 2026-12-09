@@ -49,7 +49,8 @@ export default function ExploreScreen() {
   const sections = filterSections(EXPLORE_SECTIONS, query);
 
   const handleDestinationPress = (destinationId: string) => {
-    if (destinationId !== "paris-popular") {
+    // City detail mock currently covers Paris only; other ids open once POI data exists.
+    if (destinationId !== "paris") {
       return;
     }
     router.push({

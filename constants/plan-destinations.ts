@@ -1,74 +1,48 @@
 import type { ImageSourcePropType } from "react-native";
 
-export type PlanDestinationKind = "city" | "region";
+import { DESTINATIONS } from "@/constants/destinations";
+import type { Destination, DestinationKind } from "@/types/destination";
 
-export interface PlanDestination {
-  id: string;
-  name: string;
-  region: string;
-  /** City = plan as-is; region = Edge expands into concrete cities. */
-  kind: PlanDestinationKind;
+export type PlanDestinationKind = DestinationKind;
+
+export interface PlanDestination extends Destination {
   image: ImageSourcePropType;
 }
 
 export const TRENDING_DESTINATIONS: PlanDestination[] = [
   {
-    id: "tokyo",
-    name: "Tokyo",
-    region: "Japan",
-    kind: "city",
+    ...DESTINATIONS.tokyo,
     image: require("../assets/images/plan/tokyo.png"),
   },
   {
-    id: "paris",
-    name: "Paris",
-    region: "France",
-    kind: "city",
+    ...DESTINATIONS.paris,
     image: require("../assets/images/plan/paris.png"),
   },
   {
-    id: "rome",
-    name: "Rome",
-    region: "Italy",
-    kind: "city",
+    ...DESTINATIONS.rome,
     image: require("../assets/images/plan/rome.png"),
   },
   {
-    id: "balkans",
-    name: "Balkans",
-    region: "Europe",
-    kind: "region",
+    ...DESTINATIONS.balkans,
     image: require("../assets/images/plan/balkans.png"),
   },
 ];
 
 export const SAVED_DESTINATIONS: PlanDestination[] = [
   {
-    id: "caribbean",
-    name: "Caribbean",
-    region: "Americas",
-    kind: "region",
+    ...DESTINATIONS.caribbean,
     image: require("../assets/images/plan/caribbean.png"),
   },
   {
-    id: "middle-east",
-    name: "Middle East",
-    region: "Asia",
-    kind: "region",
+    ...DESTINATIONS["middle-east"],
     image: require("../assets/images/plan/middle-east.png"),
   },
   {
-    id: "istanbul",
-    name: "Istanbul",
-    region: "Turkey",
-    kind: "city",
+    ...DESTINATIONS.istanbul,
     image: require("../assets/images/plan/istanbul.png"),
   },
   {
-    id: "east-asia",
-    name: "East Asia",
-    region: "Asia",
-    kind: "region",
+    ...DESTINATIONS["east-asia"],
     image: require("../assets/images/plan/east-asia.png"),
   },
 ];

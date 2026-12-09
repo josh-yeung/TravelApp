@@ -30,9 +30,9 @@
 - `agent_docs/testing.md`: Verification strategy.
 
 ## Current State (Update This!)
-**Last Updated:** December 5, 2026
-**Working On:** Phase 2 — Core Features (Interactive Timeline next)
-**Recently Completed:** Plan How trip budget duration scaling (day-to-day activity totals + subtitle); Plan How starting location — Geoapify autocomplete + GPS via `geocode-place` Edge Function + `expo-location`; Plan What Saved in-place toggle; Surprise Me balanced mix; `activityFilters` / `activityLevels` → Gemini; Unsplash POI cascade; cuisine prefs; Geoapify >80km reject; multi-city parsing
+**Last Updated:** December 8, 2026
+**Working On:** Phase 2 — Explore (unify destination ids done; client wiring / Geoapify search next)
+**Recently Completed:** Canonical destination registry (`constants/destinations.ts` + `types/destination.ts`) — Explore + Plan share ids (`paris`, `tokyo`, …); Plan How name lookup uses shared helpers; Plan How trip budget duration scaling; Plan How starting location — Geoapify autocomplete + GPS via `geocode-place`; Plan What Saved in-place toggle; Surprise Me; activityFilters → Gemini; Unsplash POI cascade
 **Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; deploy `geocode-place` (and redeploy `generate-trip` if activityFilters/mix not live yet)
 
 ## Roadmap

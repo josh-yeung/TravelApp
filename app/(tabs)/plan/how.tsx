@@ -28,10 +28,7 @@ import {
 } from "@/constants/plan-how-options";
 import { labelsFromActivityFilterIds } from "@/constants/plan-activity-filters";
 import { parseActivityLevelsCsv } from "@/constants/plan-activities";
-import {
-  SAVED_DESTINATIONS,
-  TRENDING_DESTINATIONS,
-} from "@/constants/plan-destinations";
+import { destinationNamesFromIds } from "@/constants/destinations";
 import {
   RESTAURANT_CUISINES,
   RESTAURANT_DINING_STYLES,
@@ -51,8 +48,6 @@ import {
 import { bumpPlanSession } from "@/lib/plan-session";
 import type { GenerateTripRequest } from "@/types/trip";
 
-const ALL_DESTINATIONS = [...TRENDING_DESTINATIONS, ...SAVED_DESTINATIONS];
-
 function toggleId(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
 }
@@ -63,13 +58,6 @@ function splitCsv(value: string | string[] | undefined): string[] {
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-}
-
-function destinationNamesFromIds(ids: string[]): string[] {
-  return ids.map((id) => {
-    const match = ALL_DESTINATIONS.find((destination) => destination.id === id);
-    return match?.name ?? id;
-  });
 }
 
 function labelsFromIds(

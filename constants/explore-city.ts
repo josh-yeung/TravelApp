@@ -23,7 +23,7 @@ export interface ExploreCity {
 }
 
 const PARIS_CITY: ExploreCity = {
-  id: "paris-popular",
+  id: "paris",
   name: "Paris",
   tagline: "Discover the city of lights and wonders.",
   categories: [

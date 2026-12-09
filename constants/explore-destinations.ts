@@ -1,5 +1,7 @@
 import type { ImageSourcePropType } from "react-native";
 
+import { DESTINATIONS } from "@/constants/destinations";
+
 export type ExploreCardVariant = "featured" | "region";
 
 export interface ExploreDestination {
@@ -19,20 +21,20 @@ export interface ExploreSectionData {
 
 export const POPULAR_DESTINATIONS: ExploreDestination[] = [
   {
-    id: "tokyo-popular",
-    name: "Tokyo",
+    id: DESTINATIONS.tokyo.id,
+    name: DESTINATIONS.tokyo.name,
     region: "ASIA",
     image: require("../assets/images/explore/tokyo-popular.png"),
   },
   {
-    id: "nyc-popular",
-    name: "NYC",
+    id: DESTINATIONS.nyc.id,
+    name: DESTINATIONS.nyc.name,
     region: "USA",
     image: require("../assets/images/explore/nyc-popular.png"),
   },
   {
-    id: "paris-popular",
-    name: "Paris",
+    id: DESTINATIONS.paris.id,
+    name: DESTINATIONS.paris.name,
     region: "EUROPE",
     image: require("../assets/images/explore/paris-popular.png"),
   },
@@ -40,31 +42,31 @@ export const POPULAR_DESTINATIONS: ExploreDestination[] = [
 
 export const EUROPE_DESTINATIONS: ExploreDestination[] = [
   {
-    id: "london",
-    name: "London",
+    id: DESTINATIONS.london.id,
+    name: DESTINATIONS.london.name,
     image: require("../assets/images/explore/london.png"),
   },
   {
-    id: "rome",
-    name: "Rome",
+    id: DESTINATIONS.rome.id,
+    name: DESTINATIONS.rome.name,
     image: require("../assets/images/explore/rome.png"),
   },
   {
-    id: "barcelona",
-    name: "Barcelona",
+    id: DESTINATIONS.barcelona.id,
+    name: DESTINATIONS.barcelona.name,
     image: require("../assets/images/explore/barcelona.png"),
   },
 ];
 
 export const ASIA_DESTINATIONS: ExploreDestination[] = [
   {
-    id: "tokyo-asia",
-    name: "Tokyo",
+    id: DESTINATIONS.tokyo.id,
+    name: DESTINATIONS.tokyo.name,
     image: require("../assets/images/explore/tokyo-asia.png"),
   },
   {
-    id: "beijing",
-    name: "Beijing",
+    id: DESTINATIONS.beijing.id,
+    name: DESTINATIONS.beijing.name,
     image: require("../assets/images/explore/beijing.png"),
   },
 ];
