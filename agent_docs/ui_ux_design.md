@@ -32,14 +32,15 @@
 ### 1. Explore Home (`(tabs)/explore/index.tsx`)
 - Nested Explore stack (floating dock stays). Bookmark → `/saved` (Saved Places); profile → `/profile`.
 - **Search Bar:** White pill, olive placeholder “Search Destination”, search icon.
-- Destination carousels: Popular (featured) / Europe / Asia. Canonical destination ids (`paris`, `tokyo`, …) shared with Plan. Tapping **Paris** (`paris`) → `/explore/city/paris`.
+- Destination carousels: Popular (featured) / Europe / Asia. Canonical destination ids (`paris`, `tokyo`, …) shared with Plan. Tapping any card → `/explore/city/[id]`.
 - **Bottom Navigation:** 3-tab light floating dock — Explore / Plan / Trips. White translucent pill, thin black border; active tab uses a forest-green pill behind the icon.
 
 ### 1a. Explore City (`(tabs)/explore/city/[id].tsx`)
 - Nested under Explore tab (dock stays). Top chrome: circular back → Explore home; profile → `/profile`.
-- Large city title + tagline; gray pill search “Search experiences” (filters mock list locally).
-- **Categories:** section header + View all stub; horizontal pills — active = forest `#44655A` + white text; inactive = white + `#c5c9ac` border.
-- **Popular:** full-width `h-[288px]` `rounded-[32px]` experience cards — photo, bottom gradient, star + rating, title, frosted lime-tint category pill, neighborhood, top-right frosted heart. Paris mock: Eiffel Tower, Louvre Museum.
+- Large city title + tagline; gray pill search “Search experiences” (filters list locally with category chips).
+- Curated mock content for Paris; other registry cities open a placeholder page (empty experiences + “coming soon”) until Places-backed POIs exist.
+- **Categories:** section header + View all stub; horizontal pills — active = forest `#44655A` + white text; inactive = white + `#c5c9ac` border. Chips filter experiences (`popular` = all; others match category labels).
+- **Experience list:** section title follows selected chip. Full-width `h-[288px]` `rounded-[32px]` cards — photo, bottom gradient, star + rating, title, frosted lime-tint category pill, neighborhood, top-right frosted heart (UI only). Paris mock: Eiffel Tower, Louvre Museum.
 
 ### 1b. Plan — Where? (`(tabs)/plan/index.tsx`)
 - Plan tab opens the first onboarding step (WHERE). Progress bars: WHERE olive, WHEN/WHAT/HOW muted; circular close returns to Explore.

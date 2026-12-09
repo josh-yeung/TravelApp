@@ -14,7 +14,10 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { ExploreCategoryChips } from "@/components/explore-category-chips";
 import { ExploreExperienceCard } from "@/components/explore-experience-card";
-import { getExploreCityById } from "@/constants/explore-city";
+import {
+  experienceMatchesCategory,
+  getExploreCityById,
+} from "@/constants/explore-city";
 
 const ICON_SEARCH =
   require("../../../../assets/images/explore/search.svg") as ImageSourcePropType;
@@ -28,31 +31,41 @@ export default function ExploreCityScreen() {
   const city = typeof id === "string" ? getExploreCityById(id) : undefined;
 
   const [query, setQuery] = useState("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState(
-    city?.categories[0]?.id ?? "popular"
-  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState("popular");
 
   useEffect(() => {
-    if (!city) {
+    if (typeof id !== "string" || !getExploreCityById(id)) {
       router.back();
+      return;
     }
-  }, [city, router]);
+    const nextCity = getExploreCityById(id);
+    setQuery("");
+    setSelectedCategoryId(nextCity?.categories[0]?.id ?? "popular");
+  }, [id, router]);
+
+  const selectedCategoryLabel =
+    city?.categories.find((category) => category.id === selectedCategoryId)
+      ?.label ?? "Popular";
 
   const filteredExperiences = useMemo(() => {
     if (!city) {
       return [];
     }
     const normalized = query.trim().toLowerCase();
-    if (!normalized) {
-      return city.experiences;
-    }
-    return city.experiences.filter(
-      (experience) =>
+    return city.experiences.filter((experience) => {
+      if (!experienceMatchesCategory(experience, selectedCategoryId)) {
+        return false;
+      }
+      if (!normalized) {
+        return true;
+      }
+      return (
         experience.name.toLowerCase().includes(normalized) ||
         experience.category.toLowerCase().includes(normalized) ||
         experience.neighborhood.toLowerCase().includes(normalized)
-    );
-  }, [city, query]);
+      );
+    });
+  }, [city, query, selectedCategoryId]);
 
   if (!city) {
     return null;
@@ -148,17 +161,28 @@ export default function ExploreCityScreen() {
               className="text-[22px] font-poppins-bold text-[#181c1d] tracking-tight leading-7"
               style={{ includeFontPadding: false }}
             >
-              Popular
+              {selectedCategoryLabel}
             </Text>
 
-            <View className="w-full gap-4">
-              {filteredExperiences.map((experience) => (
-                <ExploreExperienceCard
-                  key={experience.id}
-                  experience={experience}
-                />
-              ))}
-            </View>
+            {filteredExperiences.length > 0 ? (
+              <View className="w-full gap-4">
+                {filteredExperiences.map((experience) => (
+                  <ExploreExperienceCard
+                    key={experience.id}
+                    experience={experience}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Text
+                className="text-base font-poppins text-[#444932]/70 leading-6"
+                style={{ includeFontPadding: false }}
+              >
+                {city.experiences.length === 0
+                  ? `Experiences for ${city.name} are coming soon.`
+                  : `No ${selectedCategoryLabel.toLowerCase()} matches right now.`}
+              </Text>
+            )}
           </View>
         </View>
       </ScrollView>

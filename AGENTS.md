@@ -31,8 +31,8 @@
 
 ## Current State (Update This!)
 **Last Updated:** December 8, 2026
-**Working On:** Phase 2 — Explore (unify destination ids done; client wiring / Geoapify search next)
-**Recently Completed:** Canonical destination registry (`constants/destinations.ts` + `types/destination.ts`) — Explore + Plan share ids (`paris`, `tokyo`, …); Plan How name lookup uses shared helpers; Plan How trip budget duration scaling; Plan How starting location — Geoapify autocomplete + GPS via `geocode-place`; Plan What Saved in-place toggle; Surprise Me; activityFilters → Gemini; Unsplash POI cascade
+**Working On:** Phase 2 — Explore (client wiring done; Geoapify search next)
+**Recently Completed:** Explore client wiring — all carousel cities open city pages; placeholder pages from destination registry; category chip filtering; canonical destination registry; Plan How budget scaling + starting location; Plan What Saved toggle; Surprise Me; activityFilters → Gemini; Unsplash POI cascade
 **Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; deploy `geocode-place` (and redeploy `generate-trip` if activityFilters/mix not live yet)
 
 ## Roadmap

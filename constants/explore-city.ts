@@ -1,5 +1,7 @@
 import type { ImageSourcePropType } from "react-native";
 
+import { getDestinationById } from "@/constants/destinations";
+
 export interface ExploreCityExperience {
   id: string;
   name: string;
@@ -22,16 +24,39 @@ export interface ExploreCity {
   experiences: ExploreCityExperience[];
 }
 
+export const DEFAULT_EXPLORE_CATEGORIES: ExploreCityCategory[] = [
+  { id: "popular", label: "Popular" },
+  { id: "restaurants", label: "Restaurants" },
+  { id: "landmarks", label: "Landmarks" },
+  { id: "photo-spots", label: "Photo spots" },
+];
+
+/** Maps chip ids to experience.category labels (case-insensitive substring). */
+const CATEGORY_MATCHERS: Record<string, RegExp> = {
+  restaurants: /restaurant|cafe|food|dining/i,
+  landmarks: /attraction|landmark|monument/i,
+  "photo-spots": /photo|viewpoint|culture|museum/i,
+};
+
+export function experienceMatchesCategory(
+  experience: ExploreCityExperience,
+  categoryId: string
+): boolean {
+  if (categoryId === "popular") {
+    return true;
+  }
+  const matcher = CATEGORY_MATCHERS[categoryId];
+  if (!matcher) {
+    return true;
+  }
+  return matcher.test(experience.category);
+}
+
 const PARIS_CITY: ExploreCity = {
   id: "paris",
   name: "Paris",
   tagline: "Discover the city of lights and wonders.",
-  categories: [
-    { id: "popular", label: "Popular" },
-    { id: "restaurants", label: "Restaurants" },
-    { id: "landmarks", label: "Landmarks" },
-    { id: "photo-spots", label: "Photo spots" },
-  ],
+  categories: DEFAULT_EXPLORE_CATEGORIES,
   experiences: [
     {
       id: "eiffel-tower",
@@ -54,6 +79,39 @@ const PARIS_CITY: ExploreCity = {
 
 const EXPLORE_CITIES: ExploreCity[] = [PARIS_CITY];
 
+/** Stable placeholders so React effects keyed on city identity do not loop. */
+const PLACEHOLDER_CITIES = new Map<string, ExploreCity>();
+
+function buildPlaceholderCity(id: string, name: string): ExploreCity {
+  const cached = PLACEHOLDER_CITIES.get(id);
+  if (cached) {
+    return cached;
+  }
+  const placeholder: ExploreCity = {
+    id,
+    name,
+    tagline: `Discover highlights in ${name}.`,
+    categories: DEFAULT_EXPLORE_CATEGORIES,
+    experiences: [],
+  };
+  PLACEHOLDER_CITIES.set(id, placeholder);
+  return placeholder;
+}
+
+/**
+ * Returns curated city content when available; otherwise a placeholder from
+ * the shared destination registry so every Explore card can open a city page.
+ */
 export function getExploreCityById(id: string): ExploreCity | undefined {
-  return EXPLORE_CITIES.find((city) => city.id === id);
+  const curated = EXPLORE_CITIES.find((city) => city.id === id);
+  if (curated) {
+    return curated;
+  }
+
+  const destination = getDestinationById(id);
+  if (!destination) {
+    return undefined;
+  }
+
+  return buildPlaceholderCity(destination.id, destination.name);
 }
