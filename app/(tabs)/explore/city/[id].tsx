@@ -27,21 +27,29 @@ const ICON_BACK =
 export default function ExploreCityScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const city = typeof id === "string" ? getExploreCityById(id) : undefined;
+  const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
+  const placeName = typeof name === "string" ? name : undefined;
+  const city =
+    typeof id === "string"
+      ? getExploreCityById(id, { name: placeName })
+      : undefined;
 
   const [query, setQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState("popular");
 
   useEffect(() => {
-    if (typeof id !== "string" || !getExploreCityById(id)) {
+    if (typeof id !== "string") {
       router.back();
       return;
     }
-    const nextCity = getExploreCityById(id);
+    const nextCity = getExploreCityById(id, { name: placeName });
+    if (!nextCity) {
+      router.back();
+      return;
+    }
     setQuery("");
-    setSelectedCategoryId(nextCity?.categories[0]?.id ?? "popular");
-  }, [id, router]);
+    setSelectedCategoryId(nextCity.categories[0]?.id ?? "popular");
+  }, [id, placeName, router]);
 
   const selectedCategoryLabel =
     city?.categories.find((category) => category.id === selectedCategoryId)

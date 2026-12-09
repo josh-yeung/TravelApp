@@ -1,8 +1,9 @@
 /**
- * geocode-place — Starting-location lookup for Plan How
+ * geocode-place — Place lookup for Plan How + Explore search
  *
  * Actions:
  * - autocomplete: typed text → Geoapify place suggestions
+ *   Optional body.type (e.g. "city") — Explore uses city-only; Plan How omits it
  * - reverse: GPS lat/lng → formatted place label
  *
  * GEOAPIFY_API_KEY stays server-side (same secret as generate-trip).
@@ -10,7 +11,11 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 
 import { CORS_HEADERS, jsonResponse } from "./cors.ts";
-import { autocompletePlaces, reverseGeocode } from "./geoapify.ts";
+import {
+  autocompletePlaces,
+  parseAutocompleteType,
+  reverseGeocode,
+} from "./geoapify.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -56,7 +61,13 @@ Deno.serve(async (req) => {
         typeof body.limit === "number" && Number.isFinite(body.limit)
           ? body.limit
           : 6;
-      const suggestions = await autocompletePlaces(geoapifyKey, text, limit);
+      const type = parseAutocompleteType(body.type);
+      const suggestions = await autocompletePlaces(
+        geoapifyKey,
+        text,
+        limit,
+        type
+      );
       return jsonResponse({ suggestions });
     }
 

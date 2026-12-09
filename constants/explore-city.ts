@@ -98,20 +98,33 @@ function buildPlaceholderCity(id: string, name: string): ExploreCity {
   return placeholder;
 }
 
+export interface ResolveExploreCityOptions {
+  /** Display name for Geoapify search hits that are not in the registry. */
+  name?: string;
+}
+
 /**
  * Returns curated city content when available; otherwise a placeholder from
- * the shared destination registry so every Explore card can open a city page.
+ * the shared destination registry (or a free-text name from Explore search).
  */
-export function getExploreCityById(id: string): ExploreCity | undefined {
+export function getExploreCityById(
+  id: string,
+  options?: ResolveExploreCityOptions
+): ExploreCity | undefined {
   const curated = EXPLORE_CITIES.find((city) => city.id === id);
   if (curated) {
     return curated;
   }
 
   const destination = getDestinationById(id);
-  if (!destination) {
-    return undefined;
+  if (destination) {
+    return buildPlaceholderCity(destination.id, destination.name);
   }
 
-  return buildPlaceholderCity(destination.id, destination.name);
+  const name = options?.name?.trim();
+  if (name) {
+    return buildPlaceholderCity(id, name);
+  }
+
+  return undefined;
 }

@@ -17,11 +17,72 @@ interface GeoapifyResult {
   formatted?: string;
   address_line1?: string;
   city?: string;
+  suburb?: string;
+  district?: string;
   state?: string;
   country?: string;
   lat?: number;
   lon?: number;
   result_type?: string;
+}
+
+/** Narrower than a city — neighborhoods, boroughs, streets, venues, etc. */
+const SUB_CITY_RESULT_TYPES = new Set([
+  "suburb",
+  "district",
+  "street",
+  "amenity",
+  "building",
+  "postcode",
+  "unknown",
+]);
+
+/**
+ * Admin / subdivision labels that Geoapify sometimes tags as result_type=city
+ * (e.g. "Tokyo 23 Wards"). Reject these for Explore destination search.
+ */
+const SUB_CITY_NAME_PATTERN =
+  /\b(wards?|boroughs?|arrondissements?|districts?|neighborhoods?|neighbourhoods?|suburbs?|prefecture|municipality|metropolis|special\s+wards?)\b/i;
+
+function looksLikeSubCityName(label: string): boolean {
+  return SUB_CITY_NAME_PATTERN.test(label);
+}
+
+/**
+ * When Explore asks for cities, keep only city-level hits.
+ * Geoapify `type=city` / result_type=city can still return subdivisions.
+ */
+function isCityLevelResult(result: GeoapifyResult): boolean {
+  const name = result.name?.trim() ?? "";
+  const city = result.city?.trim() ?? "";
+  const formatted = result.formatted?.trim() ?? "";
+
+  if (
+    looksLikeSubCityName(name) ||
+    looksLikeSubCityName(formatted)
+  ) {
+    return false;
+  }
+
+  // "Tokyo 23 Wards" often has city="Tokyo" but name ≠ city — drop those.
+  if (name && city && name.toLowerCase() !== city.toLowerCase()) {
+    return false;
+  }
+
+  const resultType = result.result_type?.trim().toLowerCase();
+  if (resultType === "city") {
+    return true;
+  }
+  if (resultType && SUB_CITY_RESULT_TYPES.has(resultType)) {
+    return false;
+  }
+
+  // No / unexpected result_type: only keep if the label is the city itself.
+  if (name && city && name.toLowerCase() === city.toLowerCase()) {
+    return true;
+  }
+
+  return false;
 }
 
 interface GeoapifyResponse {
@@ -71,22 +132,67 @@ function resultsFromBody(body: GeoapifyResponse): GeoapifyResult[] {
   return [];
 }
 
+/** Geoapify autocomplete `type` values we allow through from the client. */
+export type GeocodeAutocompleteType =
+  | "country"
+  | "state"
+  | "city"
+  | "postcode"
+  | "street"
+  | "amenity"
+  | "locality";
+
+const ALLOWED_AUTOCOMPLETE_TYPES = new Set<string>([
+  "country",
+  "state",
+  "city",
+  "postcode",
+  "street",
+  "amenity",
+  "locality",
+]);
+
+export function parseAutocompleteType(
+  value: unknown
+): GeocodeAutocompleteType | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim().toLowerCase();
+  if (!ALLOWED_AUTOCOMPLETE_TYPES.has(trimmed)) {
+    return undefined;
+  }
+  return trimmed as GeocodeAutocompleteType;
+}
+
 /** Autocomplete: typed query → ranked place candidates. */
 export async function autocompletePlaces(
   apiKey: string,
   text: string,
-  limit = 6
+  limit = 6,
+  type?: GeocodeAutocompleteType
 ): Promise<PlaceSuggestion[]> {
   const query = text.trim();
   if (query.length < 2) {
     return [];
   }
 
+  const requestedLimit = Math.min(Math.max(limit, 1), 10);
+  // Pull extra rows when city-filtering so suburbs dropped later still leave enough.
+  const fetchLimit =
+    type === "city"
+      ? Math.min(requestedLimit * 3, 20)
+      : requestedLimit;
+
   const url = new URL("https://api.geoapify.com/v1/geocode/autocomplete");
   url.searchParams.set("text", query);
-  url.searchParams.set("limit", String(Math.min(Math.max(limit, 1), 10)));
+  url.searchParams.set("limit", String(fetchLimit));
   url.searchParams.set("format", "json");
   url.searchParams.set("apiKey", apiKey);
+  // Explore passes type=city; Plan How omits type for broader starting-location matches.
+  if (type) {
+    url.searchParams.set("type", type);
+  }
 
   const response = await fetch(url.toString());
   if (!response.ok) {
@@ -101,6 +207,9 @@ export async function autocompletePlaces(
   const seen = new Set<string>();
 
   for (const result of resultsFromBody(data)) {
+    if (type === "city" && !isCityLevelResult(result)) {
+      continue;
+    }
     const suggestion = toSuggestion(result);
     if (!suggestion) {
       continue;
@@ -111,6 +220,9 @@ export async function autocompletePlaces(
     }
     seen.add(key);
     suggestions.push(suggestion);
+    if (suggestions.length >= requestedLimit) {
+      break;
+    }
   }
 
   return suggestions;

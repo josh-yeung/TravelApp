@@ -31,9 +31,9 @@
 
 ## Current State (Update This!)
 **Last Updated:** December 8, 2026
-**Working On:** Phase 2 — Explore (client wiring done; Geoapify search next)
-**Recently Completed:** Explore client wiring — all carousel cities open city pages; placeholder pages from destination registry; category chip filtering; canonical destination registry; Plan How budget scaling + starting location; Plan What Saved toggle; Surprise Me; activityFilters → Gemini; Unsplash POI cascade
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; deploy `geocode-place` (and redeploy `generate-trip` if activityFilters/mix not live yet)
+**Working On:** Phase 2 — Explore (Geoapify city search done; Places-backed city POIs next)
+**Recently Completed:** Explore destination search — `geocode-place` optional `type=city` (Explore only); debounced suggestions → city page with name placeholder; Explore client wiring + canonical destination registry; Plan How starting location + budget scaling
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; **redeploy `geocode-place`** so Explore `type=city` works in prod (and redeploy `generate-trip` if activityFilters/mix not live yet)
 
 ## Roadmap
 ### Phase 1: Foundation

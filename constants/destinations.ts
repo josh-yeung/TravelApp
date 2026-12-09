@@ -97,3 +97,15 @@ export function destinationNameFromId(id: string): string {
 export function destinationNamesFromIds(ids: string[]): string[] {
   return ids.map(destinationNameFromId);
 }
+
+/** Stable route id from a Geoapify city name (e.g. "New York" → "new-york"). */
+export function slugifyDestinationName(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug.length > 0 ? slug : "place";
+}

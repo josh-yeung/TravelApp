@@ -7,7 +7,7 @@
 - **Backend / Database:** Supabase (PostgreSQL, anonymous Auth, Edge Functions, RLS on `trips`)
 - **AI / Logic:** Gemini via `supabase/functions/generate-trip` (capped 6 days × 2 spots; multi-city: region expand → geo-order → even day split → per-city Gemini + Geoapify)
 - **Place validation (Brain 2):** Geoapify Geocoding + name cross-check in `generate-trip`; no Google Places
-- **Starting location:** `geocode-place` Edge Function (Geoapify autocomplete + reverse); client uses `expo-location` for GPS only
+- **Starting location / Explore search:** `geocode-place` Edge Function (Geoapify autocomplete + reverse). Plan How omits `type`; Explore sends `type=city`. Client uses `expo-location` for GPS only (Plan How)
 - **Images:** Unsplash Search API in `generate-trip` for trip cover + each verified POI (`UNSPLASH_ACCESS_KEY` Edge secret only). Cascade: exact place → city+category → curated category fallback (Attraction, Museum, Park, Restaurant, Cafe, Bar, Mall, Market, Beach, default)
 - **Maps:** Mapbox only via `@rnmapbox/maps` (trip day Streets + profile world choropleth). Custom Expo dev client required (not Expo Go). **Not using MapLibre.**
 

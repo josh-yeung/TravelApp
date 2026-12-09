@@ -1,24 +1,17 @@
 import { useState } from "react";
-import {
-  View,
-  TextInput,
-  ScrollView,
-  Pressable,
-  type ImageSourcePropType,
-} from "react-native";
-import { Image } from "expo-image";
+import { View, ScrollView, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
+import { ExploreDestinationSearch } from "@/components/explore-destination-search";
 import { ExploreSection } from "@/components/explore-section";
+import { slugifyDestinationName } from "@/constants/destinations";
 import {
   EXPLORE_SECTIONS,
   type ExploreSectionData,
 } from "@/constants/explore-destinations";
-
-const ICON_SEARCH =
-  require("../../../assets/images/explore/search.svg") as ImageSourcePropType;
+import type { PlaceSuggestion } from "@/types/place";
 
 function filterSections(
   sections: ExploreSectionData[],
@@ -55,6 +48,18 @@ export default function ExploreScreen() {
     });
   };
 
+  const handleSelectPlace = (place: PlaceSuggestion) => {
+    const id = slugifyDestinationName(place.name);
+    setQuery("");
+    router.push({
+      pathname: "/explore/city/[id]",
+      params: {
+        id,
+        name: place.name,
+      },
+    });
+  };
+
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <ScrollView
@@ -78,31 +83,11 @@ export default function ExploreScreen() {
           </Pressable>
         </View>
 
-        <View className="w-full items-center px-[26px]">
-          <View className="relative w-full">
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search Destination"
-              placeholderTextColor="#536600"
-              className="h-14 w-full rounded-pill bg-white pl-14 pr-6 text-base font-poppins text-[#536600]"
-              style={{
-                shadowColor: "#44655A",
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.04,
-                shadowRadius: 20,
-                elevation: 2,
-              }}
-            />
-            <View className="absolute bottom-0 left-5 top-0 justify-center">
-              <Image
-                source={ICON_SEARCH}
-                style={{ width: 18, height: 18 }}
-                contentFit="contain"
-              />
-            </View>
-          </View>
-        </View>
+        <ExploreDestinationSearch
+          value={query}
+          onChangeText={setQuery}
+          onSelectPlace={handleSelectPlace}
+        />
 
         {sections.map((section) => (
           <ExploreSection

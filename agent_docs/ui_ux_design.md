@@ -31,7 +31,7 @@
 
 ### 1. Explore Home (`(tabs)/explore/index.tsx`)
 - Nested Explore stack (floating dock stays). Bookmark → `/saved` (Saved Places); profile → `/profile`.
-- **Search Bar:** White pill, olive placeholder “Search Destination”, search icon.
+- **Search Bar:** White pill, olive placeholder “Search Destination”, search icon. Debounced Geoapify autocomplete via `geocode-place` with `type=city` (Explore only). Suggestions show name + formatted subtitle; pick → `/explore/city/[id]` with `name` param for placeholder cities. Local text still filters curated carousels.
 - Destination carousels: Popular (featured) / Europe / Asia. Canonical destination ids (`paris`, `tokyo`, …) shared with Plan. Tapping any card → `/explore/city/[id]`.
 - **Bottom Navigation:** 3-tab light floating dock — Explore / Plan / Trips. White translucent pill, thin black border; active tab uses a forest-green pill behind the icon.
 
