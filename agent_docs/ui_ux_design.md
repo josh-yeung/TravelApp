@@ -38,9 +38,9 @@
 ### 1a. Explore City (`(tabs)/explore/city/[id].tsx`)
 - Nested under Explore tab (dock stays). Top chrome: circular back → Explore home; profile → `/profile`.
 - Large city title + tagline; gray pill search “Search experiences” (filters list locally with category chips).
-- Curated mock content for Paris; other registry cities open a placeholder page (empty experiences + “coming soon”) until Places-backed POIs exist.
-- **Categories:** section header + View all stub; horizontal pills — active = forest `#44655A` + white text; inactive = white + `#c5c9ac` border. Chips filter experiences (`popular` = all; others match category labels).
-- **Experience list:** section title follows selected chip. Full-width `h-[288px]` `rounded-[32px]` cards — photo, bottom gradient, star + rating, title, frosted lime-tint category pill, neighborhood, top-right frosted heart (UI only). Paris mock: Eiffel Tower, Louvre Museum.
+- City POIs load from `explore-city` Edge Function (Geoapify Places). Chips refetch by category. Search box filters the loaded list locally. Loading / error / empty states. Paris local mock is offline fallback only.
+- **Categories:** section header + View all stub; horizontal pills — active = forest `#44655A` + white text; inactive = white + `#c5c9ac` border.
+- **Experience list:** section title follows selected chip. Full-width `h-[288px]` `rounded-[32px]` cards — photo (Place Details → Unsplash → placeholder), bottom gradient, star + distance label, title, frosted lime-tint category pill, neighborhood, top-right frosted heart (UI only).
 
 ### 1b. Plan — Where? (`(tabs)/plan/index.tsx`)
 - Plan tab opens the first onboarding step (WHERE). Progress bars: WHERE olive, WHEN/WHAT/HOW muted; circular close returns to Explore.

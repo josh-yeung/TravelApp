@@ -5,6 +5,7 @@ import {
   TextInput,
   ScrollView,
   Pressable,
+  ActivityIndicator,
   type ImageSourcePropType,
 } from "react-native";
 import { Image } from "expo-image";
@@ -15,67 +16,166 @@ import { Ionicons } from "@expo/vector-icons";
 import { ExploreCategoryChips } from "@/components/explore-category-chips";
 import { ExploreExperienceCard } from "@/components/explore-experience-card";
 import {
-  experienceMatchesCategory,
+  DEFAULT_EXPLORE_CATEGORIES,
+  experienceImageSource,
   getExploreCityById,
+  isExploreCategoryId,
+  resolveExploreCityName,
+  type ExploreCityExperience,
 } from "@/constants/explore-city";
+import {
+  ExploreCityError,
+  fetchExploreCity,
+} from "@/lib/explore-city";
+import type { ExploreCategoryId } from "@/types/explore-city";
 
 const ICON_SEARCH =
   require("../../../../assets/images/explore/search.svg") as ImageSourcePropType;
 const ICON_BACK =
   require("../../../../assets/images/bookings/back.svg") as ImageSourcePropType;
 
+function parseCoordParam(value: string | undefined): number | undefined {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return undefined;
+  }
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export default function ExploreCityScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
+  const { id, name, lat, lng } = useLocalSearchParams<{
+    id: string;
+    name?: string;
+    lat?: string;
+    lng?: string;
+  }>();
+
   const placeName = typeof name === "string" ? name : undefined;
-  const city =
-    typeof id === "string"
-      ? getExploreCityById(id, { name: placeName })
+  const cityId = typeof id === "string" ? id : undefined;
+  const seedCity =
+    cityId != null
+      ? getExploreCityById(cityId, { name: placeName })
+      : undefined;
+  const resolvedName =
+    cityId != null
+      ? resolveExploreCityName(cityId, placeName) ?? seedCity?.name
       : undefined;
 
+  const initialLat = parseCoordParam(typeof lat === "string" ? lat : undefined);
+  const initialLng = parseCoordParam(typeof lng === "string" ? lng : undefined);
+
   const [query, setQuery] = useState("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState("popular");
+  const [selectedCategoryId, setSelectedCategoryId] =
+    useState<ExploreCategoryId>("popular");
+  const [displayName, setDisplayName] = useState(resolvedName ?? "");
+  const [tagline, setTagline] = useState(
+    seedCity?.tagline ??
+      (resolvedName ? `Discover highlights in ${resolvedName}.` : "")
+  );
+  const [experiences, setExperiences] = useState<ExploreCityExperience[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof id !== "string") {
+    if (!cityId || !resolvedName) {
       router.back();
+    }
+  }, [cityId, resolvedName, router]);
+
+  useEffect(() => {
+    if (!resolvedName) {
       return;
     }
-    const nextCity = getExploreCityById(id, { name: placeName });
-    if (!nextCity) {
-      router.back();
-      return;
-    }
-    setQuery("");
-    setSelectedCategoryId(nextCity.categories[0]?.id ?? "popular");
-  }, [id, placeName, router]);
+
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+
+    void (async () => {
+      try {
+        const response = await fetchExploreCity({
+          name: resolvedName,
+          lat: initialLat,
+          lng: initialLng,
+          category: selectedCategoryId,
+        });
+        if (cancelled) {
+          return;
+        }
+        setDisplayName(response.city.name);
+        setTagline(response.city.tagline);
+        setExperiences(
+          response.experiences.map((item) => ({
+            id: item.id,
+            name: item.name,
+            ratingLabel: item.ratingLabel,
+            category: item.category,
+            neighborhood: item.neighborhood,
+            image: experienceImageSource(item.imageUrl),
+          }))
+        );
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        const fallback = cityId
+          ? getExploreCityById(cityId, { name: placeName })
+          : undefined;
+        if (fallback && fallback.experiences.length > 0) {
+          setDisplayName(fallback.name);
+          setTagline(fallback.tagline);
+          setExperiences(fallback.experiences);
+          setLoadError(null);
+        } else {
+          setExperiences([]);
+          const message =
+            error instanceof ExploreCityError
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : "Could not load experiences";
+          setLoadError(message);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    resolvedName,
+    selectedCategoryId,
+    initialLat,
+    initialLng,
+    cityId,
+    placeName,
+  ]);
 
   const selectedCategoryLabel =
-    city?.categories.find((category) => category.id === selectedCategoryId)
-      ?.label ?? "Popular";
+    DEFAULT_EXPLORE_CATEGORIES.find(
+      (category) => category.id === selectedCategoryId
+    )?.label ?? "Popular";
 
   const filteredExperiences = useMemo(() => {
-    if (!city) {
-      return [];
-    }
     const normalized = query.trim().toLowerCase();
-    return city.experiences.filter((experience) => {
-      if (!experienceMatchesCategory(experience, selectedCategoryId)) {
-        return false;
-      }
-      if (!normalized) {
-        return true;
-      }
-      return (
+    if (!normalized) {
+      return experiences;
+    }
+    return experiences.filter(
+      (experience) =>
         experience.name.toLowerCase().includes(normalized) ||
         experience.category.toLowerCase().includes(normalized) ||
         experience.neighborhood.toLowerCase().includes(normalized)
-      );
-    });
-  }, [city, query, selectedCategoryId]);
+    );
+  }, [experiences, query]);
 
-  if (!city) {
+  if (!cityId || !resolvedName) {
     return null;
   }
 
@@ -112,13 +212,13 @@ export default function ExploreCityScreen() {
               className="text-[28px] font-poppins-bold text-[#181c1d] tracking-tight leading-[34px]"
               style={{ includeFontPadding: false }}
             >
-              {city.name}
+              {displayName || resolvedName}
             </Text>
             <Text
               className="text-base font-poppins text-[#444932] leading-6"
               style={{ includeFontPadding: false }}
             >
-              {city.tagline}
+              {tagline}
             </Text>
           </View>
 
@@ -158,9 +258,13 @@ export default function ExploreCityScreen() {
             </View>
 
             <ExploreCategoryChips
-              categories={city.categories}
+              categories={DEFAULT_EXPLORE_CATEGORIES}
               selectedId={selectedCategoryId}
-              onSelect={setSelectedCategoryId}
+              onSelect={(categoryId) => {
+                if (isExploreCategoryId(categoryId)) {
+                  setSelectedCategoryId(categoryId);
+                }
+              }}
             />
           </View>
 
@@ -172,7 +276,24 @@ export default function ExploreCityScreen() {
               {selectedCategoryLabel}
             </Text>
 
-            {filteredExperiences.length > 0 ? (
+            {isLoading ? (
+              <View className="items-center py-10">
+                <ActivityIndicator size="large" color="#44655A" />
+                <Text
+                  className="mt-3 text-base font-poppins text-[#444932]/70 leading-6"
+                  style={{ includeFontPadding: false }}
+                >
+                  Loading experiences…
+                </Text>
+              </View>
+            ) : loadError ? (
+              <Text
+                className="text-base font-poppins text-[#8b2e2e] leading-6"
+                style={{ includeFontPadding: false }}
+              >
+                {loadError}
+              </Text>
+            ) : filteredExperiences.length > 0 ? (
               <View className="w-full gap-4">
                 {filteredExperiences.map((experience) => (
                   <ExploreExperienceCard
@@ -186,8 +307,8 @@ export default function ExploreCityScreen() {
                 className="text-base font-poppins text-[#444932]/70 leading-6"
                 style={{ includeFontPadding: false }}
               >
-                {city.experiences.length === 0
-                  ? `Experiences for ${city.name} are coming soon.`
+                {experiences.length === 0
+                  ? `No ${selectedCategoryLabel.toLowerCase()} found near ${displayName || resolvedName}.`
                   : `No ${selectedCategoryLabel.toLowerCase()} matches right now.`}
               </Text>
             )}

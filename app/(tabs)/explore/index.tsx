@@ -50,12 +50,15 @@ export default function ExploreScreen() {
 
   const handleSelectPlace = (place: PlaceSuggestion) => {
     const id = slugifyDestinationName(place.name);
+    const [lng, lat] = place.coordinates;
     setQuery("");
     router.push({
       pathname: "/explore/city/[id]",
       params: {
         id,
         name: place.name,
+        lat: String(lat),
+        lng: String(lng),
       },
     });
   };

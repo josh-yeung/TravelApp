@@ -31,9 +31,9 @@
 
 ## Current State (Update This!)
 **Last Updated:** December 8, 2026
-**Working On:** Phase 2 — Explore (Geoapify city search done; Places-backed city POIs next)
-**Recently Completed:** Explore destination search — `geocode-place` optional `type=city` (Explore only); debounced suggestions → city page with name placeholder; Explore client wiring + canonical destination registry; Plan How starting location + budget scaling
-**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; **redeploy `geocode-place`** so Explore `type=city` works in prod (and redeploy `generate-trip` if activityFilters/mix not live yet)
+**Working On:** Phase 2 — Explore (Places-backed city POIs done; cache / Plan handoff later)
+**Recently Completed:** `explore-city` Edge Function — Geoapify Places POIs + hybrid images (Place Details → Unsplash → placeholder); Explore search city-only + client wiring; canonical destination registry
+**Blocked By:** Mapbox Dev Client for maps; Interactive Timeline still pending; **deploy `explore-city`** + keep `geocode-place` redeployed for `type=city`
 
 ## Roadmap
 ### Phase 1: Foundation

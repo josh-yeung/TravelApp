@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from "react-native";
 
 import { getDestinationById } from "@/constants/destinations";
+import type { ExploreCategoryId } from "@/types/explore-city";
 
 export interface ExploreCityExperience {
   id: string;
@@ -8,7 +9,14 @@ export interface ExploreCityExperience {
   ratingLabel: string;
   category: string;
   neighborhood: string;
+  /** Local asset or remote `{ uri }` from explore-city. */
   image: ImageSourcePropType;
+}
+
+export function experienceImageSource(
+  imageUrl: string
+): ImageSourcePropType {
+  return { uri: imageUrl };
 }
 
 export interface ExploreCityCategory {
@@ -31,25 +39,29 @@ export const DEFAULT_EXPLORE_CATEGORIES: ExploreCityCategory[] = [
   { id: "photo-spots", label: "Photo spots" },
 ];
 
-/** Maps chip ids to experience.category labels (case-insensitive substring). */
-const CATEGORY_MATCHERS: Record<string, RegExp> = {
-  restaurants: /restaurant|cafe|food|dining/i,
-  landmarks: /attraction|landmark|monument/i,
-  "photo-spots": /photo|viewpoint|culture|museum/i,
-};
+export function isExploreCategoryId(value: string): value is ExploreCategoryId {
+  return (
+    value === "popular" ||
+    value === "restaurants" ||
+    value === "landmarks" ||
+    value === "photo-spots"
+  );
+}
 
-export function experienceMatchesCategory(
-  experience: ExploreCityExperience,
-  categoryId: string
-): boolean {
-  if (categoryId === "popular") {
-    return true;
+/** Resolve a display name for API calls (registry → route name → id). */
+export function resolveExploreCityName(
+  id: string,
+  routeName?: string
+): string | undefined {
+  const destination = getDestinationById(id);
+  if (destination) {
+    return destination.name;
   }
-  const matcher = CATEGORY_MATCHERS[categoryId];
-  if (!matcher) {
-    return true;
+  const trimmed = routeName?.trim();
+  if (trimmed) {
+    return trimmed;
   }
-  return matcher.test(experience.category);
+  return undefined;
 }
 
 const PARIS_CITY: ExploreCity = {
